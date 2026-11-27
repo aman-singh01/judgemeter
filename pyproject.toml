@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "judgemeter"
+dynamic = ["version"]
+description = "Measure how far an LLM judge can be trusted: human agreement, position bias and self-consistency."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Aman Singh Rajpoot" }]
+keywords = ["llm", "evaluation", "llm-as-a-judge", "cohen-kappa", "position-bias", "llm-evals"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pytest-cov>=4", "scikit-learn>=1.3", "ruff>=0.5", "build>=1.0"]
+
+[project.urls]
+Homepage = "https://github.com/aman-singh01/judgemeter"
+Issues = "https://github.com/aman-singh01/judgemeter/issues"
+
+[project.scripts]
+judgemeter = "judgemeter.cli:main"
+
+[tool.hatch.version]
+path = "src/judgemeter/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/judgemeter"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["UP006", "UP007", "UP035", "UP045"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/judgemeter/__init__.py" = ["E402"]
