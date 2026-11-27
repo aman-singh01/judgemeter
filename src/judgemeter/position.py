@@ -70,7 +70,7 @@ def position_consistency(judge: ChoiceJudge, candidates: Sequence[T]) -> Positio
     counts = Counter(winners)
     top = max(counts.values())
     winner = next(w for w in winners if counts[w] == top)
-    first = sum(1 for order, w in zip(orders, winners) if w == order[0])
+    first = sum(1 for order, w in zip(orders, winners, strict=True) if w == order[0])
     return PositionResult(
         orders=orders,
         winners=winners,
