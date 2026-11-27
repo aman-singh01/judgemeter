@@ -1,13 +1,14 @@
 name: Release
 
-# Publishes to PyPI when a GitHub release is published.
+# Publishes to PyPI when a version tag (v*) is pushed, then creates the
+# matching GitHub release with notes from CHANGELOG.md.
 # Uses PyPI Trusted Publishing, so no API token is stored in the repo.
 # One-time setup on pypi.org: add a trusted publisher for
 # owner "aman-singh01", repo "judgemeter", workflow "release.yml", environment "pypi".
 
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
 
 jobs:
   publish:
@@ -15,11 +16,23 @@ jobs:
     environment: pypi
     permissions:
       id-token: write
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check tag matches package version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/judgemeter/__init__.py)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
       - run: pip install build
       - run: python -m build
       - uses: pypa/gh-action-pypi-publish@release/v1
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="## $version" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md
