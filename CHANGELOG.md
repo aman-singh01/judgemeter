@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- `load_promptfoo()`: read judge verdicts from a promptfoo results file, overall or for one assertion (by metric name or type), keyed by test description or a test variable
+- `from_deepeval()`: read one metric's verdicts from a DeepEval `EvaluationResult` or a saved test run; `deepeval_metric_names()` lists what is available
+- `align()`: pair judge verdicts with human labels by id, reporting items missing on either side or without a verdict
+- `threshold_labeler()` and `bin_labeler()`: label by score instead of pass/fail, including ordinal buckets for weighted kappa
+- `judgemeter promptfoo` and `judgemeter deepeval` commands
+
 ## 0.1.0
 
 First release.

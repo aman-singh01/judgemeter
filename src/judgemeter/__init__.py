@@ -1,7 +1,17 @@
 """judgemeter: measure how far an LLM judge can be trusted."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
+from judgemeter.adapters import (
+    Alignment,
+    JudgeRecord,
+    align,
+    bin_labeler,
+    deepeval_metric_names,
+    from_deepeval,
+    load_promptfoo,
+    threshold_labeler,
+)
 from judgemeter.agreement import (
     AgreementResult,
     agreement,
@@ -28,6 +38,8 @@ from judgemeter.report import ReliabilityReport
 
 __all__ = [
     "AgreementResult",
+    "Alignment",
+    "JudgeRecord",
     "ConsistencyReport",
     "ConsistencyResult",
     "PositionBiasResult",
@@ -35,14 +47,20 @@ __all__ = [
     "ReliabilityReport",
     "__version__",
     "agreement",
+    "align",
+    "bin_labeler",
     "cohen_kappa",
     "confusion_matrix",
+    "deepeval_metric_names",
+    "from_deepeval",
     "interpret_kappa",
     "label_distribution",
+    "load_promptfoo",
     "percent_agreement",
     "position_bias",
     "position_consistency",
     "rotations",
     "self_consistency",
     "self_consistency_many",
+    "threshold_labeler",
 ]

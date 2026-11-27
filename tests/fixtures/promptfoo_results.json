@@ -1,0 +1,855 @@
+{
+ "evalId": "eval-hQB-2026-11-27T07:36:38",
+ "results": {
+  "version": 3,
+  "timestamp": "2026-11-27T07:36:38.436Z",
+  "prompts": [
+   {
+    "id": "c0335cedbab6917393d9ab742bc01762985fa6e4ff63b984e1428115ef9167c4",
+    "raw": "Answer: {{question}}",
+    "label": "Answer: {{question}}",
+    "provider": "echo",
+    "metrics": {
+     "score": 3,
+     "testPassCount": 2,
+     "testFailCount": 2,
+     "testErrorCount": 0,
+     "testCacheHitCount": 0,
+     "assertPassCount": 6,
+     "assertFailCount": 2,
+     "totalLatencyMs": 14,
+     "tokenUsage": {
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "total": 0,
+      "numRequests": 4,
+      "completionDetails": {
+       "reasoning": 0,
+       "acceptedPrediction": 0,
+       "rejectedPrediction": 0,
+       "cacheReadInputTokens": 0,
+       "cacheCreationInputTokens": 0
+      },
+      "assertions": {
+       "total": 0,
+       "prompt": 0,
+       "completion": 0,
+       "cached": 0,
+       "numRequests": 0,
+       "completionDetails": {
+        "reasoning": 0,
+        "acceptedPrediction": 0,
+        "rejectedPrediction": 0,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0
+       }
+      }
+     },
+     "namedScores": {
+      "correct": 2,
+      "concise": 4
+     },
+     "namedScoresCount": {
+      "correct": 4,
+      "concise": 4
+     },
+     "namedScoreWeights": {
+      "correct": 4,
+      "concise": 4
+     },
+     "cost": 0
+    }
+   }
+  ],
+  "results": [
+   {
+    "cost": 0,
+    "gradingResult": {
+     "pass": true,
+     "score": 1,
+     "reason": "All assertions passed",
+     "namedScores": {
+      "correct": 1,
+      "concise": 1
+     },
+     "namedScoreWeights": {
+      "correct": 1,
+      "concise": 1
+     },
+     "tokensUsed": {
+      "total": 0,
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "numRequests": 0
+     },
+     "componentResults": [
+      {
+       "pass": true,
+       "score": 1,
+       "reason": "Assertion passed",
+       "assertion": {
+        "type": "icontains",
+        "value": "paris",
+        "metric": "correct"
+       }
+      },
+      {
+       "pass": true,
+       "score": 1,
+       "reason": "Assertion passed",
+       "assertion": {
+        "type": "javascript",
+        "value": "output.length < 200",
+        "metric": "concise"
+       }
+      }
+     ]
+    },
+    "id": "1fbf65dc-803b-48a8-ad74-fad4ae674bed",
+    "latencyMs": 5,
+    "namedScores": {
+     "correct": 1,
+     "concise": 1
+    },
+    "prompt": {
+     "raw": "Answer: Paris is the capital of France",
+     "label": "Answer: {{question}}",
+     "config": {}
+    },
+    "promptId": "c0335cedbab6917393d9ab742bc01762985fa6e4ff63b984e1428115ef9167c4",
+    "promptIdx": 0,
+    "provider": {
+     "id": "echo",
+     "label": ""
+    },
+    "response": {
+     "output": "Answer: Paris is the capital of France",
+     "raw": "Answer: Paris is the capital of France",
+     "cost": 0,
+     "cached": false,
+     "tokenUsage": {
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "total": 0,
+      "numRequests": 1,
+      "completionDetails": {
+       "reasoning": 0,
+       "acceptedPrediction": 0,
+       "rejectedPrediction": 0,
+       "cacheReadInputTokens": 0,
+       "cacheCreationInputTokens": 0
+      },
+      "assertions": {
+       "total": 0,
+       "prompt": 0,
+       "completion": 0,
+       "cached": 0,
+       "numRequests": 0,
+       "completionDetails": {
+        "reasoning": 0,
+        "acceptedPrediction": 0,
+        "rejectedPrediction": 0,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0
+       }
+      }
+     },
+     "isRefusal": false,
+     "metadata": {}
+    },
+    "score": 1,
+    "success": true,
+    "testCase": {
+     "description": "capital-france",
+     "vars": {
+      "id": "q1",
+      "question": "Paris is the capital of France"
+     },
+     "assert": [
+      {
+       "type": "icontains",
+       "value": "paris",
+       "metric": "correct"
+      },
+      {
+       "type": "javascript",
+       "value": "output.length < 200",
+       "metric": "concise"
+      }
+     ],
+     "options": {},
+     "metadata": {}
+    },
+    "testIdx": 0,
+    "tokenUsage": {
+     "prompt": 0,
+     "completion": 0,
+     "cached": 0,
+     "total": 0,
+     "numRequests": 1,
+     "completionDetails": {
+      "reasoning": 0,
+      "acceptedPrediction": 0,
+      "rejectedPrediction": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0
+     },
+     "assertions": {
+      "total": 0,
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "numRequests": 0,
+      "completionDetails": {
+       "reasoning": 0,
+       "acceptedPrediction": 0,
+       "rejectedPrediction": 0,
+       "cacheReadInputTokens": 0,
+       "cacheCreationInputTokens": 0
+      }
+     }
+    },
+    "vars": {
+     "id": "q1",
+     "question": "Paris is the capital of France"
+    },
+    "metadata": {
+     "_promptfooFileMetadata": {}
+    },
+    "failureReason": 0
+   },
+   {
+    "cost": 0,
+    "error": "Expected output to contain \"shakespeare\"",
+    "gradingResult": {
+     "pass": false,
+     "score": 0.5,
+     "reason": "Expected output to contain \"shakespeare\"",
+     "namedScores": {
+      "correct": 0,
+      "concise": 1
+     },
+     "namedScoreWeights": {
+      "correct": 1,
+      "concise": 1
+     },
+     "tokensUsed": {
+      "total": 0,
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "numRequests": 0
+     },
+     "componentResults": [
+      {
+       "pass": false,
+       "score": 0,
+       "reason": "Expected output to contain \"shakespeare\"",
+       "assertion": {
+        "type": "icontains",
+        "value": "shakespeare",
+        "metric": "correct"
+       }
+      },
+      {
+       "pass": true,
+       "score": 1,
+       "reason": "Assertion passed",
+       "assertion": {
+        "type": "javascript",
+        "value": "output.length < 200",
+        "metric": "concise"
+       }
+      }
+     ]
+    },
+    "id": "a30d415c-1d53-4781-be57-b0c936984b85",
+    "latencyMs": 3,
+    "namedScores": {
+     "correct": 0,
+     "concise": 1
+    },
+    "prompt": {
+     "raw": "Answer: Charles Dickens wrote Hamlet",
+     "label": "Answer: {{question}}",
+     "config": {}
+    },
+    "promptId": "c0335cedbab6917393d9ab742bc01762985fa6e4ff63b984e1428115ef9167c4",
+    "promptIdx": 0,
+    "provider": {
+     "id": "echo",
+     "label": ""
+    },
+    "response": {
+     "output": "Answer: Charles Dickens wrote Hamlet",
+     "raw": "Answer: Charles Dickens wrote Hamlet",
+     "cost": 0,
+     "cached": false,
+     "tokenUsage": {
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "total": 0,
+      "numRequests": 1,
+      "completionDetails": {
+       "reasoning": 0,
+       "acceptedPrediction": 0,
+       "rejectedPrediction": 0,
+       "cacheReadInputTokens": 0,
+       "cacheCreationInputTokens": 0
+      },
+      "assertions": {
+       "total": 0,
+       "prompt": 0,
+       "completion": 0,
+       "cached": 0,
+       "numRequests": 0,
+       "completionDetails": {
+        "reasoning": 0,
+        "acceptedPrediction": 0,
+        "rejectedPrediction": 0,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0
+       }
+      }
+     },
+     "isRefusal": false,
+     "metadata": {}
+    },
+    "score": 0.5,
+    "success": false,
+    "testCase": {
+     "description": "hamlet",
+     "vars": {
+      "id": "q2",
+      "question": "Charles Dickens wrote Hamlet"
+     },
+     "assert": [
+      {
+       "type": "icontains",
+       "value": "shakespeare",
+       "metric": "correct"
+      },
+      {
+       "type": "javascript",
+       "value": "output.length < 200",
+       "metric": "concise"
+      }
+     ],
+     "options": {},
+     "metadata": {}
+    },
+    "testIdx": 1,
+    "tokenUsage": {
+     "prompt": 0,
+     "completion": 0,
+     "cached": 0,
+     "total": 0,
+     "numRequests": 1,
+     "completionDetails": {
+      "reasoning": 0,
+      "acceptedPrediction": 0,
+      "rejectedPrediction": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0
+     },
+     "assertions": {
+      "total": 0,
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "numRequests": 0,
+      "completionDetails": {
+       "reasoning": 0,
+       "acceptedPrediction": 0,
+       "rejectedPrediction": 0,
+       "cacheReadInputTokens": 0,
+       "cacheCreationInputTokens": 0
+      }
+     }
+    },
+    "vars": {
+     "id": "q2",
+     "question": "Charles Dickens wrote Hamlet"
+    },
+    "metadata": {
+     "_promptfooFileMetadata": {}
+    },
+    "failureReason": 1
+   },
+   {
+    "cost": 0,
+    "gradingResult": {
+     "pass": true,
+     "score": 1,
+     "reason": "All assertions passed",
+     "namedScores": {
+      "correct": 1,
+      "concise": 1
+     },
+     "namedScoreWeights": {
+      "correct": 1,
+      "concise": 1
+     },
+     "tokensUsed": {
+      "total": 0,
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "numRequests": 0
+     },
+     "componentResults": [
+      {
+       "pass": true,
+       "score": 1,
+       "reason": "Assertion passed",
+       "assertion": {
+        "type": "icontains",
+        "value": "100",
+        "metric": "correct"
+       }
+      },
+      {
+       "pass": true,
+       "score": 1,
+       "reason": "Assertion passed",
+       "assertion": {
+        "type": "javascript",
+        "value": "output.length < 200",
+        "metric": "concise"
+       }
+      }
+     ]
+    },
+    "id": "ccabfc1d-0877-4e9d-bd8c-15b87ad42a24",
+    "latencyMs": 3,
+    "namedScores": {
+     "correct": 1,
+     "concise": 1
+    },
+    "prompt": {
+     "raw": "Answer: Water boils at 100 degrees Celsius",
+     "label": "Answer: {{question}}",
+     "config": {}
+    },
+    "promptId": "c0335cedbab6917393d9ab742bc01762985fa6e4ff63b984e1428115ef9167c4",
+    "promptIdx": 0,
+    "provider": {
+     "id": "echo",
+     "label": ""
+    },
+    "response": {
+     "output": "Answer: Water boils at 100 degrees Celsius",
+     "raw": "Answer: Water boils at 100 degrees Celsius",
+     "cost": 0,
+     "cached": false,
+     "tokenUsage": {
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "total": 0,
+      "numRequests": 1,
+      "completionDetails": {
+       "reasoning": 0,
+       "acceptedPrediction": 0,
+       "rejectedPrediction": 0,
+       "cacheReadInputTokens": 0,
+       "cacheCreationInputTokens": 0
+      },
+      "assertions": {
+       "total": 0,
+       "prompt": 0,
+       "completion": 0,
+       "cached": 0,
+       "numRequests": 0,
+       "completionDetails": {
+        "reasoning": 0,
+        "acceptedPrediction": 0,
+        "rejectedPrediction": 0,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0
+       }
+      }
+     },
+     "isRefusal": false,
+     "metadata": {}
+    },
+    "score": 1,
+    "success": true,
+    "testCase": {
+     "description": "boiling-point",
+     "vars": {
+      "id": "q3",
+      "question": "Water boils at 100 degrees Celsius"
+     },
+     "assert": [
+      {
+       "type": "icontains",
+       "value": "100",
+       "metric": "correct"
+      },
+      {
+       "type": "javascript",
+       "value": "output.length < 200",
+       "metric": "concise"
+      }
+     ],
+     "options": {},
+     "metadata": {}
+    },
+    "testIdx": 2,
+    "tokenUsage": {
+     "prompt": 0,
+     "completion": 0,
+     "cached": 0,
+     "total": 0,
+     "numRequests": 1,
+     "completionDetails": {
+      "reasoning": 0,
+      "acceptedPrediction": 0,
+      "rejectedPrediction": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0
+     },
+     "assertions": {
+      "total": 0,
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "numRequests": 0,
+      "completionDetails": {
+       "reasoning": 0,
+       "acceptedPrediction": 0,
+       "rejectedPrediction": 0,
+       "cacheReadInputTokens": 0,
+       "cacheCreationInputTokens": 0
+      }
+     }
+    },
+    "vars": {
+     "id": "q3",
+     "question": "Water boils at 100 degrees Celsius"
+    },
+    "metadata": {
+     "_promptfooFileMetadata": {}
+    },
+    "failureReason": 0
+   },
+   {
+    "cost": 0,
+    "error": "Expected output to contain \"jupiter\"",
+    "gradingResult": {
+     "pass": false,
+     "score": 0.5,
+     "reason": "Expected output to contain \"jupiter\"",
+     "namedScores": {
+      "correct": 0,
+      "concise": 1
+     },
+     "namedScoreWeights": {
+      "correct": 1,
+      "concise": 1
+     },
+     "tokensUsed": {
+      "total": 0,
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "numRequests": 0
+     },
+     "componentResults": [
+      {
+       "pass": false,
+       "score": 0,
+       "reason": "Expected output to contain \"jupiter\"",
+       "assertion": {
+        "type": "icontains",
+        "value": "jupiter",
+        "metric": "correct"
+       }
+      },
+      {
+       "pass": true,
+       "score": 1,
+       "reason": "Assertion passed",
+       "assertion": {
+        "type": "javascript",
+        "value": "output.length < 200",
+        "metric": "concise"
+       }
+      }
+     ]
+    },
+    "id": "73a6ceb9-d3b4-4c6a-b9a2-a5cb51591a48",
+    "latencyMs": 3,
+    "namedScores": {
+     "correct": 0,
+     "concise": 1
+    },
+    "prompt": {
+     "raw": "Answer: Saturn is the largest planet",
+     "label": "Answer: {{question}}",
+     "config": {}
+    },
+    "promptId": "c0335cedbab6917393d9ab742bc01762985fa6e4ff63b984e1428115ef9167c4",
+    "promptIdx": 0,
+    "provider": {
+     "id": "echo",
+     "label": ""
+    },
+    "response": {
+     "output": "Answer: Saturn is the largest planet",
+     "raw": "Answer: Saturn is the largest planet",
+     "cost": 0,
+     "cached": false,
+     "tokenUsage": {
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "total": 0,
+      "numRequests": 1,
+      "completionDetails": {
+       "reasoning": 0,
+       "acceptedPrediction": 0,
+       "rejectedPrediction": 0,
+       "cacheReadInputTokens": 0,
+       "cacheCreationInputTokens": 0
+      },
+      "assertions": {
+       "total": 0,
+       "prompt": 0,
+       "completion": 0,
+       "cached": 0,
+       "numRequests": 0,
+       "completionDetails": {
+        "reasoning": 0,
+        "acceptedPrediction": 0,
+        "rejectedPrediction": 0,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0
+       }
+      }
+     },
+     "isRefusal": false,
+     "metadata": {}
+    },
+    "score": 0.5,
+    "success": false,
+    "testCase": {
+     "description": "largest-planet",
+     "vars": {
+      "id": "q4",
+      "question": "Saturn is the largest planet"
+     },
+     "assert": [
+      {
+       "type": "icontains",
+       "value": "jupiter",
+       "metric": "correct"
+      },
+      {
+       "type": "javascript",
+       "value": "output.length < 200",
+       "metric": "concise"
+      }
+     ],
+     "options": {},
+     "metadata": {}
+    },
+    "testIdx": 3,
+    "tokenUsage": {
+     "prompt": 0,
+     "completion": 0,
+     "cached": 0,
+     "total": 0,
+     "numRequests": 1,
+     "completionDetails": {
+      "reasoning": 0,
+      "acceptedPrediction": 0,
+      "rejectedPrediction": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0
+     },
+     "assertions": {
+      "total": 0,
+      "prompt": 0,
+      "completion": 0,
+      "cached": 0,
+      "numRequests": 0,
+      "completionDetails": {
+       "reasoning": 0,
+       "acceptedPrediction": 0,
+       "rejectedPrediction": 0,
+       "cacheReadInputTokens": 0,
+       "cacheCreationInputTokens": 0
+      }
+     }
+    },
+    "vars": {
+     "id": "q4",
+     "question": "Saturn is the largest planet"
+    },
+    "metadata": {
+     "_promptfooFileMetadata": {}
+    },
+    "failureReason": 1
+   }
+  ],
+  "stats": {
+   "successes": 2,
+   "failures": 2,
+   "errors": 0,
+   "tokenUsage": {
+    "prompt": 0,
+    "completion": 0,
+    "cached": 0,
+    "total": 0,
+    "numRequests": 4,
+    "completionDetails": {
+     "reasoning": 0,
+     "acceptedPrediction": 0,
+     "rejectedPrediction": 0,
+     "cacheReadInputTokens": 0,
+     "cacheCreationInputTokens": 0
+    },
+    "assertions": {
+     "total": 0,
+     "prompt": 0,
+     "completion": 0,
+     "cached": 0,
+     "numRequests": 0,
+     "completionDetails": {
+      "reasoning": 0,
+      "acceptedPrediction": 0,
+      "rejectedPrediction": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0
+     }
+    }
+   },
+   "durationMs": 44,
+   "evaluationDurationMs": 44
+  }
+ },
+ "config": {
+  "tags": {},
+  "description": "judgemeter adapter fixture",
+  "prompts": [
+   "Answer: {{question}}"
+  ],
+  "providers": [
+   {
+    "id": "echo"
+   }
+  ],
+  "tests": [
+   {
+    "description": "capital-france",
+    "vars": {
+     "id": "q1",
+     "question": "Paris is the capital of France"
+    },
+    "assert": [
+     {
+      "type": "icontains",
+      "value": "paris",
+      "metric": "correct"
+     },
+     {
+      "type": "javascript",
+      "value": "output.length < 200",
+      "metric": "concise"
+     }
+    ]
+   },
+   {
+    "description": "hamlet",
+    "vars": {
+     "id": "q2",
+     "question": "Charles Dickens wrote Hamlet"
+    },
+    "assert": [
+     {
+      "type": "icontains",
+      "value": "shakespeare",
+      "metric": "correct"
+     },
+     {
+      "type": "javascript",
+      "value": "output.length < 200",
+      "metric": "concise"
+     }
+    ]
+   },
+   {
+    "description": "boiling-point",
+    "vars": {
+     "id": "q3",
+     "question": "Water boils at 100 degrees Celsius"
+    },
+    "assert": [
+     {
+      "type": "icontains",
+      "value": "100",
+      "metric": "correct"
+     },
+     {
+      "type": "javascript",
+      "value": "output.length < 200",
+      "metric": "concise"
+     }
+    ]
+   },
+   {
+    "description": "largest-planet",
+    "vars": {
+     "id": "q4",
+     "question": "Saturn is the largest planet"
+    },
+    "assert": [
+     {
+      "type": "icontains",
+      "value": "jupiter",
+      "metric": "correct"
+     },
+     {
+      "type": "javascript",
+      "value": "output.length < 200",
+      "metric": "concise"
+     }
+    ]
+   }
+  ],
+  "env": {},
+  "outputPath": [
+   "promptfoo_results.json"
+  ],
+  "extensions": [],
+  "metadata": {},
+  "evaluateOptions": {},
+  "basePath": "/tmp/pfx"
+ },
+ "shareableUrl": null,
+ "metadata": {
+  "promptfooVersion": "0.126.0",
+  "nodeVersion": "v22.23.5",
+  "platform": "linux",
+  "arch": "x64",
+  "exportedAt": "2026-11-27T07:36:38.514Z",
+  "evaluationCreatedAt": "2026-11-27T07:36:38.436Z"
+ },
+ "vars": [
+  "id",
+  "question"
+ ],
+ "runtimeOptions": {
+  "eventSource": "cli",
+  "showProgressBar": true,
+  "repeat": 1,
+  "maxConcurrency": 4,
+  "cache": false
+ }
+}
