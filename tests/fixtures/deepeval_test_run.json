@@ -1,0 +1,148 @@
+{
+  "testFile": "test_qa.py",
+  "testCases": [
+    {
+      "name": "q1",
+      "input": "What is the capital of France?",
+      "actualOutput": "Paris.",
+      "flaky": false,
+      "success": true,
+      "metricsData": [
+        {
+          "name": "Correctness [GEval]",
+          "threshold": 0.5,
+          "success": true,
+          "score": 0.95,
+          "reason": "reason",
+          "strictMode": false,
+          "flaky": false,
+          "evaluationModel": "gpt-4.1",
+          "evaluationCost": 0.0
+        },
+        {
+          "name": "Answer Relevancy",
+          "threshold": 0.5,
+          "success": true,
+          "score": 0.9,
+          "reason": "relevant",
+          "strictMode": false,
+          "flaky": false,
+          "evaluationModel": "gpt-4.1",
+          "evaluationCost": 0.0
+        }
+      ],
+      "runDuration": 1.0,
+      "evaluationCost": 0.0,
+      "order": 0
+    },
+    {
+      "name": "q2",
+      "input": "Who wrote Hamlet?",
+      "actualOutput": "Charles Dickens.",
+      "flaky": false,
+      "success": false,
+      "metricsData": [
+        {
+          "name": "Correctness [GEval]",
+          "threshold": 0.5,
+          "success": false,
+          "score": 0.1,
+          "reason": "reason",
+          "strictMode": false,
+          "flaky": false,
+          "evaluationModel": "gpt-4.1",
+          "evaluationCost": 0.0
+        },
+        {
+          "name": "Answer Relevancy",
+          "threshold": 0.5,
+          "success": true,
+          "score": 0.9,
+          "reason": "relevant",
+          "strictMode": false,
+          "flaky": false,
+          "evaluationModel": "gpt-4.1",
+          "evaluationCost": 0.0
+        }
+      ],
+      "runDuration": 1.0,
+      "evaluationCost": 0.0,
+      "order": 1
+    },
+    {
+      "name": "q3",
+      "input": "Boiling point of water at sea level?",
+      "actualOutput": "100 degrees Celsius.",
+      "flaky": false,
+      "success": true,
+      "metricsData": [
+        {
+          "name": "Correctness [GEval]",
+          "threshold": 0.5,
+          "success": true,
+          "score": 0.62,
+          "reason": "reason",
+          "strictMode": false,
+          "flaky": false,
+          "evaluationModel": "gpt-4.1",
+          "evaluationCost": 0.0
+        },
+        {
+          "name": "Answer Relevancy",
+          "threshold": 0.5,
+          "success": true,
+          "score": 0.9,
+          "reason": "relevant",
+          "strictMode": false,
+          "flaky": false,
+          "evaluationModel": "gpt-4.1",
+          "evaluationCost": 0.0
+        }
+      ],
+      "runDuration": 1.0,
+      "evaluationCost": 0.0,
+      "order": 2
+    },
+    {
+      "name": "q4",
+      "input": "Largest planet?",
+      "actualOutput": "Saturn.",
+      "flaky": false,
+      "success": true,
+      "metricsData": [
+        {
+          "name": "Correctness [GEval]",
+          "threshold": 0.5,
+          "success": true,
+          "score": 0.55,
+          "reason": "reason",
+          "strictMode": false,
+          "flaky": false,
+          "evaluationModel": "gpt-4.1",
+          "evaluationCost": 0.0
+        },
+        {
+          "name": "Answer Relevancy",
+          "threshold": 0.5,
+          "success": true,
+          "score": 0.9,
+          "reason": "relevant",
+          "strictMode": false,
+          "flaky": false,
+          "evaluationModel": "gpt-4.1",
+          "evaluationCost": 0.0
+        }
+      ],
+      "runDuration": 1.0,
+      "evaluationCost": 0.0,
+      "order": 3
+    }
+  ],
+  "conversationalTestCases": [],
+  "metricsScores": [],
+  "testPassed": 3,
+  "testFailed": 1,
+  "runDuration": 4.0,
+  "evaluationCost": 0.0,
+  "official": false
+}

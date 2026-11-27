@@ -126,6 +126,36 @@ print(report.to_markdown())  # or report.to_json()
 
 That output comes from [`examples/demo.py`](examples/demo.py), which simulates a judge that agrees with humans most of the time but picks the first answer on close calls. Run it with `python examples/demo.py`; no API key needed.
 
+## Use results from promptfoo or DeepEval
+
+If your judge already runs inside promptfoo or DeepEval, you don't need to call it again. Load its verdicts, pair them with human labels by item id, and measure agreement.
+
+```python
+import judgemeter as jm
+
+# promptfoo: the file written by `promptfoo eval -o results.json`.
+# Use one assertion (its metric name or type, e.g. your llm-rubric judge);
+# items are keyed by the test description, or by a test variable via id_var.
+records = jm.load_promptfoo("results.json", assertion="llm-rubric", id_var="id")
+
+# DeepEval: the EvaluationResult from deepeval.evaluate(), or a saved test run.
+# records = jm.from_deepeval(result, "Correctness [GEval]")
+
+human = {"q1": "pass", "q2": "fail", "q3": "pass"}
+pairs = jm.align(records, human)
+print(jm.agreement(pairs.judge, pairs.human, bootstrap=1000))
+print("No human label:", pairs.missing_human, "No judge verdict:", pairs.no_verdict)
+```
+
+The judge label is the tool's own pass/fail by default. To label by score instead, pass `labeler=jm.threshold_labeler(0.7)`. For ordinal labels and weighted kappa, use `labeler=jm.bin_labeler([0.4, 0.7], ["bad", "ok", "good"])`. Items missing on either side, or without a verdict (for example a metric that errored), are listed rather than silently dropped.
+
+The same works from the command line, with human labels in a CSV (`id,label` columns by default):
+
+```bash
+judgemeter promptfoo results.json --assertion llm-rubric --id-var id --human labels.csv
+judgemeter deepeval test_run.json --metric "Correctness [GEval]" --human labels.csv --threshold 0.7
+```
+
 ## Command line
 
 Check a labelled CSV, for example in CI:
@@ -147,6 +177,8 @@ Cohen's kappa:     0.836 (almost perfect), 95% CI 0.754 to 0.908
 | `--bootstrap N` | Resamples for the confidence interval (default 1000, `0` to skip) |
 | `--format text\|markdown\|json` | Output format |
 | `--min-kappa 0.6` | Exit with status 1 if kappa is below the value |
+
+The `promptfoo` and `deepeval` commands take the same options, plus `--human` (labels CSV), `--id-col`, `--label-col` and `--threshold`. The `promptfoo` command also takes `--assertion`, `--id-var`, `--prompt-idx` and `--provider`, and the `deepeval` command takes `--metric` and `--id-field`.
 
 Rows with an empty judge or human label are skipped and counted.
 
@@ -172,7 +204,7 @@ ruff check . && ruff format --check .
 
 - Async judges, so orderings and repeats run concurrently
 - Krippendorff's alpha for more than two raters
-- Adapters for DeepEval and other eval frameworks
+- Adapters for more eval frameworks (Ragas, Inspect, Opik)
 
 ## License
 
