@@ -1,7 +1,7 @@
 # judgemeter
 
 [![CI](https://github.com/aman-singh01/judgemeter/actions/workflows/ci.yml/badge.svg)](https://github.com/aman-singh01/judgemeter/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 

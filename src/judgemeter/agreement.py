@@ -46,7 +46,7 @@ def _resolve_labels(
 def percent_agreement(a: Sequence[Label], b: Sequence[Label]) -> float:
     """Share of items where both raters gave the same label."""
     _check_pair(a, b)
-    return sum(1 for x, y in zip(a, b) if x == y) / len(a)
+    return sum(1 for x, y in zip(a, b, strict=True) if x == y) / len(a)
 
 
 def confusion_matrix(
@@ -59,7 +59,7 @@ def confusion_matrix(
     resolved = _resolve_labels(a, b, labels)
     index = {label: i for i, label in enumerate(resolved)}
     matrix = [[0] * len(resolved) for _ in resolved]
-    for x, y in zip(a, b):
+    for x, y in zip(a, b, strict=True):
         matrix[index[x]][index[y]] += 1
     return resolved, matrix
 
@@ -209,7 +209,9 @@ def agreement(
         confusion=matrix,
         kappa_ci=ci,
         confidence=confidence if ci else None,
-        disagreements=[i for i, (x, y) in enumerate(zip(judge_labels, human_labels)) if x != y],
+        disagreements=[
+            i for i, (x, y) in enumerate(zip(judge_labels, human_labels, strict=True)) if x != y
+        ],
     )
 
 
