@@ -160,6 +160,17 @@ judgemeter deepeval test_run.json --metric "Correctness [GEval]" --human labels.
 
 [`examples/mt_bench`](examples/mt_bench) runs judgemeter on 3,355 expert votes from the MT-Bench human judgments dataset. GPT-4 agrees with experts about as well as experts agree with each other (kappa 0.48 vs 0.47, overlapping 95% intervals), but about one verdict in six flips when the two answers are swapped.
 
+## What to do with a low kappa
+
+A low kappa tells you the judge's labels do not line up with your human labels. It does not say why. Work through these in order:
+
+1. **Read `result.disagreements` first.** Open ten or so of the items where the judge and the human differ. Often the human labels are inconsistent, or the rubric is vague enough that two people would also disagree.
+2. **Compare against human-to-human agreement.** If two of your annotators only reach a kappa of 0.5, a judge at 0.48 is doing about as well as a person (the MT-Bench case study shows this). Collect a second human label on a sample before blaming the judge.
+3. **Check the kappa is not a base-rate artifact.** If 95% of items are "pass", kappa can look low even when raw agreement is high. Compare `result.percent_agreement` with `kappa` and look at the label counts.
+4. **Run `position_bias` and `self_consistency_many`.** A judge that flips with answer order, or changes its answer between runs, will drag agreement down on its own. Fix those first, for example by judging both orders and keeping only the verdicts that match.
+5. **Tighten the rubric, then re-measure.** Add one or two worked examples for the cases where the judge and humans disagree, rerun on the same items, and compare the new kappa and its confidence interval with the old one.
+6. **Use a stronger judge or keep a human in the loop** for the categories where agreement stays low. judgemeter will show you which ones.
+
 ## Command line
 
 Check a labelled CSV, for example in CI:
@@ -203,6 +214,17 @@ pip install -e ".[dev]"
 pytest --cov=judgemeter
 ruff check . && ruff format --check .
 ```
+
+## Limitations
+
+- **Small samples give wide intervals.** With a few dozen items the bootstrap confidence interval is very wide, as in the 6-item quick start (`0.0 to 1.0`). Report the interval, not just the kappa.
+- **Kappa depends on label balance.** Heavily skewed labels can give a low kappa with high raw agreement. Read both numbers.
+- **Human labels are the reference, not the truth.** judgemeter measures agreement with the labels you give it. If those labels are noisy, the result is noisy.
+- **Position bias covers answer order only.** It does not test other known judge biases such as preferring longer answers or preferring the judge model's own outputs.
+- **The position p-value needs equal candidate counts.** It is only reported when every item has the same number of candidates.
+- **Self-consistency depends on your settings.** At temperature 0 many models repeat themselves, so a high score there says little about the same judge at a higher temperature.
+- **The demo is simulated.** `examples/demo.py` shows what the report looks like; its numbers are not a measurement of any real model. The MT-Bench case study is the real-data example, and it is one dataset and one judge.
+- **You supply the judge wrapper.** judgemeter does not see your prompts or model settings, so a result applies only to the judge as you wrapped it.
 
 ## Roadmap
 
