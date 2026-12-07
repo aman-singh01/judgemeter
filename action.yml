@@ -1,0 +1,61 @@
+name: "judgemeter"
+description: "Fail a workflow when an LLM judge's agreement with human labels (Cohen's kappa) drops below a threshold."
+author: "Aman Singh Rajpoot"
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  csv:
+    description: "CSV file with one row per item."
+    required: true
+  judge:
+    description: "Column holding the judge's labels."
+    required: true
+  human:
+    description: "Column holding the human labels."
+    required: true
+  min-kappa:
+    description: "Fail if kappa is below this value."
+    required: false
+    default: "0.6"
+  weights:
+    description: "Weighted kappa for ordered scores: linear or quadratic. Leave empty for categories."
+    required: false
+    default: ""
+  bootstrap:
+    description: "Bootstrap resamples for the confidence interval (0 to skip)."
+    required: false
+    default: "1000"
+  version:
+    description: "judgemeter version to install (empty for the latest)."
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install judgemeter
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        if [ -n "$VERSION" ]; then pip install "judgemeter==$VERSION"; else pip install judgemeter; fi
+    - name: Check judge agreement
+      shell: bash
+      env:
+        CSV: ${{ inputs.csv }}
+        JUDGE: ${{ inputs.judge }}
+        HUMAN: ${{ inputs.human }}
+        MIN_KAPPA: ${{ inputs.min-kappa }}
+        WEIGHTS: ${{ inputs.weights }}
+        BOOTSTRAP: ${{ inputs.bootstrap }}
+      run: |
+        args=(agreement "$CSV" --judge "$JUDGE" --human "$HUMAN" --min-kappa "$MIN_KAPPA" --bootstrap "$BOOTSTRAP" --format markdown)
+        if [ -n "$WEIGHTS" ]; then args+=(--weights "$WEIGHTS"); fi
+        status=0
+        judgemeter "${args[@]}" > judgemeter-report.md || status=$?
+        cat judgemeter-report.md
+        cat judgemeter-report.md >> "$GITHUB_STEP_SUMMARY"
+        exit $status
