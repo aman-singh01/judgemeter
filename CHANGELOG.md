@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `stability_bias_check()`: flags a judge that repeats itself across runs (above 95%) but is biased by answer order (more than 10 points from chance); included in `ReliabilityReport` when position bias and self-consistency are both measured
+
 ## 0.2.0
 
 - `load_promptfoo()`: read judge verdicts from a promptfoo results file, overall or for one assertion (by metric name or type), keyed by test description or a test variable

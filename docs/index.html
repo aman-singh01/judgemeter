@@ -114,6 +114,12 @@ footer{color:var(--mut);font-size:13px;margin-top:28px}
   <div id="con-out"></div>
 </section>
 
+<div class="card hide" id="combo" aria-live="polite">
+  <h2>Stability versus position bias</h2>
+  <p class="hint">Runs when you have measured both position bias and self-consistency. A judge can repeat itself and still be swayed by answer order.</p>
+  <div id="combo-out"></div>
+</div>
+
 <div class="card">
   <h2>What this can't tell you</h2>
   <ul class="lim">
@@ -309,6 +315,17 @@ const f3=x=>Number.isNaN(x)?'undefined':x.toFixed(3);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pv=p=>Number.isNaN(p)?'n/a (items have different numbers of candidates)':(p<0.001?'< 0.001':p.toFixed(3));
 let reports={};
+const last={};
+function updateCombo(){
+  if(!last.pos||!last.con){return;}
+  const bias=Math.abs(last.pos.firstRate-last.pos.expectedFirst), stab=last.con.agreement;
+  const flagged=stab>0.95&&bias>0.10;
+  const cls=flagged?'bad':'ok';
+  const msg=flagged?'Very stable but position-biased: the judge repeats itself, but its pick depends on the order of the answers. Do not treat its stability as reliability.':'No stability-versus-bias conflict found.';
+  $('combo').classList.remove('hide');
+  $('combo-out').innerHTML=`<div class="verdict ${cls}">${msg}</div><div class="grid"><div class="stat"><b>${pct(stab)}</b><span>stability (mean agreement across runs)</span></div><div class="stat"><b>${pct(bias)}</b><span>position bias (first-position rate minus chance)</span></div></div><p class="hint">Flagged when stability is above 95% and bias is above 10 points. These thresholds follow Norman, Rivera and Hughes (2026), arXiv:2606.19544. The paper measures test-retest reliability with its own statistic, so this is a close proxy, not an exact replication.</p>`;
+  reports.combo=`## Stability versus position bias\n\n| Metric | Value |\n| --- | --- |\n| Stability (mean agreement across runs) | ${pct(stab)} |\n| Position bias (first-position rate minus chance) | ${pct(bias)} |\n| Result | ${msg} |\n`;
+}
 
 // tabs
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
@@ -408,6 +425,7 @@ $('pos-run').onclick=()=>run('pos',()=>{
   const rows=p.rows.filter(r=>r[ii]&&r[fi]&&r[wi]).map(r=>({item:r[ii].trim(),first:r[fi].trim(),winner:r[wi].trim()}));
   if(!rows.length) throw new Error('No complete rows.');
   const r=JM.positionBias(rows);
+  last.pos=r; setTimeout(updateCombo,0);
   const bias=r.firstRate-r.expectedFirst;
   let cls='ok',msg='The judge picks the same winner regardless of order on most items.';
   if(r.consistentShare<0.7||(!Number.isNaN(r.pValue)&&r.pValue<0.05&&bias>0.05)){cls='bad';msg='Order changes the verdict. Judge every item in both orders and keep only the verdicts that agree, or fix the prompt.';}
@@ -429,6 +447,7 @@ $('con-run').onclick=()=>run('con',()=>{
   const rows=p.rows.filter(r=>r[ii]&&r[ai]).map(r=>({item:r[ii].trim(),answer:r[ai].trim()}));
   if(!rows.length) throw new Error('No complete rows.');
   const r=JM.selfConsistency(rows);
+  last.con=r; setTimeout(updateCombo,0);
   let cls='ok',msg='The judge mostly repeats itself.';
   if(r.stableShare<0.7){cls='bad';msg='The judge often changes its answer between runs. Lower the temperature, or average several runs.';}
   else if(r.stableShare<0.9){cls='warn';msg='Some answers change between runs.';}
