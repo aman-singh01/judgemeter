@@ -139,6 +139,22 @@ check = stability_bias_check(position_result, consistency_report)
 print(check.flagged, check.stability, check.bias)
 ```
 
+## GitHub Action
+
+Fail a pull request when the judge stops matching your human labels:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: aman-singh01/judgemeter@main
+  with:
+    csv: evals/labels.csv
+    judge: judge_label
+    human: human_label
+    min-kappa: "0.6"
+```
+
+The report appears in the job summary. Needs a released judgemeter on PyPI.
+
 ## Use results from promptfoo or DeepEval
 
 If your judge already runs inside promptfoo or DeepEval, you don't need to call it again. Load its verdicts, pair them with human labels by item id, and measure agreement.
