@@ -8,6 +8,8 @@
 
 Measure how far an LLM judge can be trusted before you rely on its scores.
 
+**[Try it in your browser](https://aman-singh01.github.io/judgemeter/)**: paste a CSV and get the same checks without installing anything. Your data stays in your browser.
+
 LLM-as-a-judge is everywhere in evaluation pipelines, but the judge itself is rarely checked. judgemeter answers three questions about any judge, whatever framework or model it uses:
 
 | Check | Question it answers |
