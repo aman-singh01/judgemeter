@@ -34,6 +34,7 @@ from judgemeter.position import (
     position_consistency,
     rotations,
 )
+from judgemeter.protocol import StabilityBiasCheck, stability_bias_check
 from judgemeter.report import ReliabilityReport
 
 __all__ = [
@@ -45,6 +46,7 @@ __all__ = [
     "PositionBiasResult",
     "PositionResult",
     "ReliabilityReport",
+    "StabilityBiasCheck",
     "__version__",
     "agreement",
     "align",
@@ -62,5 +64,6 @@ __all__ = [
     "rotations",
     "self_consistency",
     "self_consistency_many",
+    "stability_bias_check",
     "threshold_labeler",
 ]

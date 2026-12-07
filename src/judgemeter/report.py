@@ -10,6 +10,7 @@ from typing import Dict, List, Optional
 from judgemeter.agreement import AgreementResult
 from judgemeter.consistency import ConsistencyReport
 from judgemeter.position import PositionBiasResult
+from judgemeter.protocol import StabilityBiasCheck, stability_bias_check
 
 
 def _pct(x: float) -> str:
@@ -35,12 +36,21 @@ class ReliabilityReport:
     position: Optional[PositionBiasResult] = None
     consistency: Optional[ConsistencyReport] = None
 
+    @property
+    def stability_bias(self) -> Optional[StabilityBiasCheck]:
+        """Set when both position bias and self-consistency were measured."""
+        if self.position and self.consistency:
+            return stability_bias_check(self.position, self.consistency)
+        return None
+
     def to_dict(self) -> Dict[str, object]:
+        check = self.stability_bias
         return {
             "judge": self.judge_name,
             "agreement": self.agreement.to_dict() if self.agreement else None,
             "position": self.position.to_dict() if self.position else None,
             "consistency": self.consistency.to_dict() if self.consistency else None,
+            "stability_bias": check.to_dict() if check else None,
         }
 
     def to_json(self, indent: int = 2) -> str:
@@ -95,6 +105,19 @@ class ReliabilityReport:
                 f"| Items | {len(c.items)} |",
                 f"| Mean agreement across repeated runs | {_pct(c.agreement)} |",
                 f"| Items with identical answers every run | {_pct(c.stable_share)} |",
+                "",
+            ]
+
+        check = self.stability_bias
+        if check:
+            lines += [
+                "### Stability versus position bias",
+                "",
+                "| Metric | Value |",
+                "| --- | --- |",
+                f"| Stability (mean agreement across runs) | {_pct(check.stability)} |",
+                f"| Position bias (first-position rate minus chance) | {_pct(check.bias)} |",
+                f"| Result | {check.message} |",
                 "",
             ]
 

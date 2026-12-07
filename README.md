@@ -128,6 +128,17 @@ print(report.to_markdown())  # or report.to_json()
 
 That output comes from [`examples/demo.py`](examples/demo.py), which simulates a judge that agrees with humans most of the time but picks the first answer on close calls. Run it with `python examples/demo.py`; no API key needed.
 
+### Stability versus position bias
+
+A judge can give the same answer every run and still be swayed by the order of the answers. When a report holds both position bias and self-consistency, `ReliabilityReport` also runs `stability_bias_check()`. It flags a judge whose mean agreement across runs is above 95% while its first-position win rate is more than 10 points from chance. The thresholds follow Norman, Rivera and Hughes (2026), [Reliability without Validity](https://arxiv.org/abs/2606.19544). That paper measures test-retest reliability with its own statistic, so treat this as a close proxy, not an exact replication.
+
+```python
+from judgemeter import stability_bias_check
+
+check = stability_bias_check(position_result, consistency_report)
+print(check.flagged, check.stability, check.bias)
+```
+
 ## Use results from promptfoo or DeepEval
 
 If your judge already runs inside promptfoo or DeepEval, you don't need to call it again. Load its verdicts, pair them with human labels by item id, and measure agreement.
