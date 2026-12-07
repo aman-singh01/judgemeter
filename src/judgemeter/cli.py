@@ -1,6 +1,8 @@
 """Command line.
 
 ``judgemeter agreement labels.csv --judge judge --human human``
+``judgemeter position orderings.csv``  (columns item, first, winner)
+``judgemeter consistency runs.csv``  (columns item, answer)
 ``judgemeter promptfoo results.json --human labels.csv``
 ``judgemeter deepeval test_run.json --metric Faithfulness --human labels.csv``
 """
@@ -15,6 +17,8 @@ from typing import List, Optional, Sequence
 from judgemeter import __version__
 from judgemeter.adapters import align, from_deepeval, load_promptfoo, threshold_labeler
 from judgemeter.agreement import agreement
+from judgemeter.consistency import ConsistencyReport, _summarise
+from judgemeter.position import PositionBiasResult, PositionResult
 from judgemeter.report import ReliabilityReport
 
 
@@ -60,6 +64,70 @@ def _read_human(path: str, id_col: str, label_col: str):
     return labels
 
 
+def _read_rows(path: str, columns: Sequence[str]):
+    """Rows of ``path`` as tuples of the named columns; blank cells name the row."""
+    with open(path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        fields = reader.fieldnames or []
+        missing = [c for c in columns if c not in fields]
+        if missing:
+            raise SystemExit(
+                f"Column(s) not found in {path}: {', '.join(missing)}. "
+                f"Available: {', '.join(fields)}"
+            )
+        rows = []
+        for number, row in enumerate(reader, start=2):
+            values = tuple((row.get(c) or "").strip() for c in columns)
+            empty = [c for c, v in zip(columns, values, strict=True) if not v]
+            if empty:
+                raise SystemExit(f"{path}: row {number} has an empty {', '.join(empty)} value.")
+            rows.append(values)
+    if not rows:
+        raise SystemExit(f"{path} has no data rows.")
+    return rows
+
+
+def _position_from_csv(path: str, item_col: str, first_col: str, winner_col: str):
+    """One row per ordering shown: which candidate was first and which won."""
+    by_item: dict = {}
+    for item, first, winner in _read_rows(path, [item_col, first_col, winner_col]):
+        by_item.setdefault(item, []).append((first, winner))
+    results = []
+    for rows in by_item.values():
+        candidates = list(dict.fromkeys(c for pair in rows for c in pair))
+        n = len(candidates)
+        orders, winners = [], []
+        for first, winner in rows:
+            start = candidates.index(first)
+            orders.append([(start + k) % n for k in range(n)])
+            winners.append(candidates.index(winner))
+        counts = {w: winners.count(w) for w in winners}
+        top = max(counts.values())
+        results.append(
+            PositionResult(
+                orders=orders,
+                winners=winners,
+                winner=next(w for w in winners if counts[w] == top),
+                consistency=top / len(rows),
+                first_position_wins=sum(
+                    1 for o, w in zip(orders, winners, strict=True) if w == o[0]
+                ),
+            )
+        )
+    return PositionBiasResult(items=results)
+
+
+def _consistency_from_csv(path: str, item_col: str, answer_col: str) -> ConsistencyReport:
+    """One row per run of the judge on an item."""
+    by_item: dict = {}
+    for item, answer in _read_rows(path, [item_col, answer_col]):
+        by_item.setdefault(item, []).append(answer)
+    for item, answers in by_item.items():
+        if len(answers) < 2:
+            raise SystemExit(f"Item {item!r} has only one run; need at least 2 per item.")
+    return ConsistencyReport(items=[_summarise(list(a)) for a in by_item.values()])
+
+
 def _add_output_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--labels",
@@ -81,6 +149,13 @@ def _add_output_options(parser: argparse.ArgumentParser) -> None:
         type=float,
         help="Exit with status 1 if kappa is below this value (useful in CI).",
     )
+
+
+def _add_check_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--format", choices=["text", "markdown", "json"], default="text", help="Output format."
+    )
+    parser.add_argument("--name", default="judge", help="Judge name shown in the report.")
 
 
 def _add_human_options(parser: argparse.ArgumentParser) -> None:
@@ -112,6 +187,35 @@ def _build_parser() -> argparse.ArgumentParser:
     agree.add_argument("--judge", required=True, help="Column with the judge's labels.")
     agree.add_argument("--human", required=True, help="Column with the human labels.")
     _add_output_options(agree)
+
+    pos = sub.add_parser(
+        "position",
+        help="Position bias from a CSV with one row per ordering shown to the judge.",
+    )
+    pos.add_argument("csv", help="CSV with item, first (shown first) and winner columns.")
+    pos.add_argument("--item-col", default="item", help="Item id column.")
+    pos.add_argument(
+        "--first-col", default="first", help="Column naming the candidate shown first."
+    )
+    pos.add_argument("--winner-col", default="winner", help="Column naming the candidate picked.")
+    _add_check_options(pos)
+    pos.add_argument(
+        "--consistency",
+        help="Self-consistency CSV (item, answer); adds the stability-versus-bias check.",
+    )
+
+    con = sub.add_parser(
+        "consistency",
+        help="Self-consistency from a CSV with one row per repeated run.",
+    )
+    con.add_argument("csv", help="CSV with item and answer columns, several rows per item.")
+    con.add_argument("--item-col", default="item", help="Item id column.")
+    con.add_argument("--answer-col", default="answer", help="Column with the judge's answer.")
+    _add_check_options(con)
+    con.add_argument(
+        "--position",
+        help="Position CSV (item, first, winner); adds the stability-versus-bias check.",
+    )
 
     pf = sub.add_parser(
         "promptfoo", help="Agreement between a promptfoo results file and human labels."
@@ -177,6 +281,31 @@ def _report(args, judge, human, note: str) -> int:
     return 0
 
 
+def _checks(args, position, consistency) -> int:
+    report = ReliabilityReport(judge_name=args.name, position=position, consistency=consistency)
+    if args.format == "json":
+        print(report.to_json())
+        return 0
+    if args.format == "markdown":
+        print(report.to_markdown(), end="")
+        return 0
+    if position:
+        p = position
+        print(f"Items:                  {p.n_items} ({p.n_comparisons} comparisons)")
+        print(f"Order-consistent:       {p.consistent_share:.1%} of items")
+        print(
+            f"First-position win rate: {p.first_position_win_rate:.1%} "
+            f"(chance: {p.expected_first_position_rate:.1%}, p = {p.p_value:.3g})"
+        )
+    if consistency:
+        c = consistency
+        print(f"Items:                  {len(c.items)}")
+        print(f"Self-consistency:       {c.agreement:.1%}, {c.stable_share:.1%} of items stable")
+    if report.stability_bias:
+        print(report.stability_bias.message)
+    return 0
+
+
 def _aligned(records, args) -> int:
     human = _read_human(args.human, args.id_col, args.label_col)
     labeler = threshold_labeler(args.threshold) if args.threshold is not None else None
@@ -199,6 +328,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.command == "agreement":
             judge, human, skipped = _read_columns(args.csv, args.judge, args.human)
             return _report(args, judge, human, f"{skipped} skipped" if skipped else "")
+        if args.command == "position":
+            position = _position_from_csv(args.csv, args.item_col, args.first_col, args.winner_col)
+            other = (
+                _consistency_from_csv(args.consistency, "item", "answer")
+                if args.consistency
+                else None
+            )
+            return _checks(args, position, other)
+        if args.command == "consistency":
+            consistency = _consistency_from_csv(args.csv, args.item_col, args.answer_col)
+            other_pos = (
+                _position_from_csv(args.position, "item", "first", "winner")
+                if args.position
+                else None
+            )
+            return _checks(args, other_pos, consistency)
         if args.command == "promptfoo":
             records = load_promptfoo(
                 args.results,

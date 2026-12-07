@@ -65,6 +65,7 @@ footer{color:var(--mut);font-size:13px;margin-top:28px}
     <input type="file" id="agr-file" accept=".csv,.txt" class="hide">
     <button class="s" data-file="agr-file">Choose CSV file</button>
     <button class="s" data-sample="agr">Load sample data</button>
+    <button class="s" data-example="agr">Download example CSV</button>
   </div>
   <div class="row">
     <label>Judge column<select id="agr-j"></select></label>
@@ -85,6 +86,7 @@ footer{color:var(--mut);font-size:13px;margin-top:28px}
     <input type="file" id="pos-file" accept=".csv,.txt" class="hide">
     <button class="s" data-file="pos-file">Choose CSV file</button>
     <button class="s" data-sample="pos">Load sample data</button>
+    <button class="s" data-example="pos">Download example CSV</button>
   </div>
   <div class="row">
     <label>Item column<select id="pos-i"></select></label>
@@ -104,6 +106,7 @@ footer{color:var(--mut);font-size:13px;margin-top:28px}
     <input type="file" id="con-file" accept=".csv,.txt" class="hide">
     <button class="s" data-file="con-file">Choose CSV file</button>
     <button class="s" data-sample="con">Load sample data</button>
+    <button class="s" data-example="con">Download example CSV</button>
   </div>
   <div class="row">
     <label>Item column<select id="con-i"></select></label>
@@ -354,6 +357,29 @@ document.querySelectorAll('[data-sample]').forEach(b=>b.onclick=()=>{
   const k=b.dataset.sample; $(k+'-in').value=SAMPLES[k]; fillCols(k);
 });
 
+function download(name,text,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));
+  a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.example;
+  download('judgemeter-example-'+{agr:'agreement',pos:'position',con:'consistency'}[k]+'.csv',SAMPLES[k]+'\n','text/csv');
+});
+window.downloadReport=key=>download('judgemeter-'+key+'-report.md',reports[key],'text/markdown');
+// Rows that are partly filled in are errors; wholly blank rows are ignored.
+function completeRows(p,idx,names){
+  const out=[];
+  p.rows.forEach((r,n)=>{
+    const vals=idx.map(i=>(r[i]||'').trim());
+    if(vals.every(v=>!v)) return;
+    const empty=vals.map((v,j)=>v?null:names[j]).filter(Boolean);
+    if(empty.length) throw new Error('Row '+(n+2)+' has an empty '+empty.join(' and ')+' value. Fill it in or delete the row.');
+    out.push(vals);
+  });
+  return out;
+}
 function col(parsed,name){
   const i=parsed.header.indexOf(name);
   if(i<0) throw new Error('Column "'+name+'" not found.');
@@ -365,7 +391,7 @@ function run(key,fn){
   catch(e){ $(key+'-out').innerHTML=''; $(key+'-err').textContent=e.message; }
 }
 function copyBtn(key){
-  return `<div class="row"><button class="s" onclick="copyReport('${key}',this)">Copy report as Markdown</button></div>`;
+  return `<div class="row"><button class="s" onclick="copyReport('${key}',this)">Copy report as Markdown</button><button class="s" onclick="downloadReport('${key}')">Download report (.md)</button></div>`;
 }
 window.copyReport=(key,btn)=>{
   const t=reports[key];
@@ -382,10 +408,10 @@ $('agr-run').onclick=()=>run('agr',()=>{
   if(!p.rows.length) throw new Error('Paste a CSV with a header row and at least one data row.');
   const ji=col(p,$('agr-j').value), hi=col(p,$('agr-h').value);
   if(ji===hi) throw new Error('Pick two different columns for judge and human.');
-  const J=[],H=[]; let skipped=0;
+  const J=[],H=[]; let skipped=0; const skippedRows=[];
   for(const r of p.rows){
     const a=(r[ji]||'').trim(), b=(r[hi]||'').trim();
-    if(!a||!b){skipped++;continue;} J.push(a);H.push(b);
+    if(!a||!b){skipped++;skippedRows.push(p.rows.indexOf(r)+2);continue;} J.push(a);H.push(b);
   }
   if(!J.length) throw new Error('No rows with both a judge label and a human label.');
   const w=$('agr-w').value||null;
@@ -411,7 +437,7 @@ $('agr-run').onclick=()=>run('agr',()=>{
     <li>Tighten the rubric with worked examples, then re-measure on the same items.</li></ol></details>`:'';
   reports.agr=`## Agreement with human labels\n\n| Metric | Value |\n| --- | --- |\n| Items | ${r.n} |\n| Percent agreement | ${pct(r.percentAgreement)} |\n| Cohen's kappa${w?' ('+w+' weights)':''} | ${f3(k)} (${ci}) |\n| Interpretation | ${r.interpretation} |\n`;
   return `<div class="verdict ${cls}"><div class="big">κ ${f3(k)}</div>${esc(r.interpretation)} · ${ci}<br>${msg}</div>
-  <div class="grid"><div class="stat"><b>${r.n}</b><span>items compared${skipped?' ('+skipped+' skipped, empty)':''}</span></div>
+  <div class="grid"><div class="stat"><b>${r.n}</b><span>items compared${skipped?' ('+skipped+' skipped for an empty cell, rows '+skippedRows.slice(0,8).join(', ')+(skipped>8?', …':'')+')':''}</span></div>
   <div class="stat"><b>${pct(r.percentAgreement)}</b><span>raw agreement</span></div>
   <div class="stat"><b>${r.disagreements.length}</b><span>disagreements</span></div></div>${tbl}${tips}
   ${dis?`<details><summary>First ${Math.min(15,r.disagreements.length)} disagreements (CSV row numbers)</summary><table><tr><th class="n">Row</th><th>Judge</th><th>Human</th></tr>${dis}</table></details>`:''}${copyBtn('agr')}`;
@@ -422,7 +448,7 @@ $('pos-run').onclick=()=>run('pos',()=>{
   if(!p.rows.length) throw new Error('Paste a CSV with a header row and at least one data row.');
   const ii=col(p,$('pos-i').value), fi=col(p,$('pos-f').value), wi=col(p,$('pos-w').value);
   if(new Set([ii,fi,wi]).size<3) throw new Error('Pick three different columns.');
-  const rows=p.rows.filter(r=>r[ii]&&r[fi]&&r[wi]).map(r=>({item:r[ii].trim(),first:r[fi].trim(),winner:r[wi].trim()}));
+  const rows=completeRows(p,[ii,fi,wi],['item','shown-first','winner']).map(v=>({item:v[0],first:v[1],winner:v[2]}));
   if(!rows.length) throw new Error('No complete rows.');
   const r=JM.positionBias(rows);
   last.pos=r; setTimeout(updateCombo,0);
@@ -444,7 +470,7 @@ $('con-run').onclick=()=>run('con',()=>{
   if(!p.rows.length) throw new Error('Paste a CSV with a header row and at least one data row.');
   const ii=col(p,$('con-i').value), ai=col(p,$('con-a').value);
   if(ii===ai) throw new Error('Pick two different columns.');
-  const rows=p.rows.filter(r=>r[ii]&&r[ai]).map(r=>({item:r[ii].trim(),answer:r[ai].trim()}));
+  const rows=completeRows(p,[ii,ai],['item','answer']).map(v=>({item:v[0],answer:v[1]}));
   if(!rows.length) throw new Error('No complete rows.');
   const r=JM.selfConsistency(rows);
   last.con=r; setTimeout(updateCombo,0);

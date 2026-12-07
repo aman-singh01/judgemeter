@@ -190,6 +190,9 @@ Check a labelled CSV, for example in CI:
 
 ```bash
 judgemeter agreement examples/labels.csv --judge judge_label --human human_label
+
+# Order bias and run-to-run stability, from CSVs of repeated judgements
+judgemeter position orderings.csv --consistency runs.csv   # columns: item,first,winner / item,answer
 ```
 
 ```

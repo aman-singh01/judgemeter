@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- CLI: `judgemeter position` (CSV with item, first, winner) and `judgemeter consistency` (CSV with item, answer); pass the other file with `--consistency` / `--position` to add the stability-versus-bias check. Rows with an empty cell are reported by row number
+- Web app: download the report as Markdown, download an example CSV for each check, and row-specific error messages
+- CI now runs the browser app's maths and the Python library on the same data and fails on any difference
 - `stability_bias_check()`: flags a judge that repeats itself across runs (above 95%) but is biased by answer order (more than 10 points from chance); included in `ReliabilityReport` when position bias and self-consistency are both measured
 
 ## 0.2.0
