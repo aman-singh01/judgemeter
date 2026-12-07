@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>judgemeter – can you trust your LLM judge?</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1c1b19;--mut:#6b675f;--card:#fff;--line:#e4e1d8;--acc:#2f5d50;--accfg:#fff;--bad:#a63d2f;--ok:#2f6b3a;--warn:#9a6a14}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--mut:#a09c92;--card:#1f1e1b;--line:#35332e;--acc:#7fb8a5;--accfg:#10201b;--bad:#e07a6a;--ok:#7fc08a;--warn:#d9a441}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:28px;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--mut);margin:0 0 20px}
+.priv{display:inline-block;font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:3px 12px;margin-bottom:20px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font:inherit;padding:10px 14px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--fg);border-color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.card h2{font-size:18px;margin:0 0 4px}
+.hint{color:var(--mut);font-size:14px;margin:0 0 12px}
+textarea{width:100%;min-height:130px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:12px 0}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+select,input[type=number]{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:130px}
+button.p{background:var(--acc);color:var(--accfg);border:0;border-radius:8px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}
+button.s{background:none;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+.big{font-size:34px;font-weight:700;letter-spacing:-.02em}
+.verdict{border-left:4px solid var(--acc);padding:8px 14px;margin:12px 0;background:var(--bg);border-radius:0 8px 8px 0}
+.verdict.bad{border-color:var(--bad)}.verdict.warn{border-color:var(--warn)}.verdict.ok{border-color:var(--ok)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+th{color:var(--mut);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:var(--mut)}
+.hide{display:none}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mut)}
+footer{color:var(--mut);font-size:13px;margin-top:28px}
+.lim li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>judgemeter</h1>
+<p class="sub">Check whether an LLM judge can be trusted before you rely on its scores.</p>
+<span class="priv">Runs entirely in your browser. Your data is never uploaded.</span>
+
+<div class="tabs" role="tablist" id="tabs">
+  <button role="tab" aria-selected="true" data-t="agr">Agreement with humans</button>
+  <button role="tab" aria-selected="false" data-t="pos">Position bias</button>
+  <button role="tab" aria-selected="false" data-t="con">Self-consistency</button>
+</div>
+
+<section id="agr" class="card" data-tab>
+  <h2>Does the judge label things the way people do?</h2>
+  <p class="hint">Paste a CSV with one row per item: the judge's label and the human label. Reports Cohen's kappa with a bootstrap confidence interval.</p>
+  <textarea id="agr-in" spellcheck="false" placeholder="judge,human&#10;pass,pass&#10;fail,pass&#10;..."></textarea>
+  <div class="row">
+    <input type="file" id="agr-file" accept=".csv,.txt" class="hide">
+    <button class="s" data-file="agr-file">Choose CSV file</button>
+    <button class="s" data-sample="agr">Load sample data</button>
+  </div>
+  <div class="row">
+    <label>Judge column<select id="agr-j"></select></label>
+    <label>Human column<select id="agr-h"></select></label>
+    <label>Labels are<select id="agr-w"><option value="">Categories (pass/fail)</option><option value="linear">Ordered scores, linear</option><option value="quadratic">Ordered scores, quadratic</option></select></label>
+    <label>Bootstrap resamples<input type="number" id="agr-b" value="1000" min="0" max="5000"></label>
+  </div>
+  <button class="p" id="agr-run">Measure agreement</button>
+  <div class="err" id="agr-err" role="alert"></div>
+  <div id="agr-out"></div>
+</section>
+
+<section id="pos" class="card hide" data-tab>
+  <h2>Does the pick change when only the order changes?</h2>
+  <p class="hint">One row per ordering you showed the judge. Columns: item id, the candidate shown first, and the candidate the judge picked. Show each item in every order (A-B and B-A for pairs).</p>
+  <textarea id="pos-in" spellcheck="false" placeholder="item,first,winner&#10;q1,A,A&#10;q1,B,A&#10;..."></textarea>
+  <div class="row">
+    <input type="file" id="pos-file" accept=".csv,.txt" class="hide">
+    <button class="s" data-file="pos-file">Choose CSV file</button>
+    <button class="s" data-sample="pos">Load sample data</button>
+  </div>
+  <div class="row">
+    <label>Item column<select id="pos-i"></select></label>
+    <label>Shown first<select id="pos-f"></select></label>
+    <label>Judge picked<select id="pos-w"></select></label>
+  </div>
+  <button class="p" id="pos-run">Test position bias</button>
+  <div class="err" id="pos-err" role="alert"></div>
+  <div id="pos-out"></div>
+</section>
+
+<section id="con" class="card hide" data-tab>
+  <h2>Does the judge repeat itself?</h2>
+  <p class="hint">One row per run. Ask the judge the same question several times and record each answer.</p>
+  <textarea id="con-in" spellcheck="false" placeholder="item,answer&#10;q1,pass&#10;q1,pass&#10;q1,fail&#10;..."></textarea>
+  <div class="row">
+    <input type="file" id="con-file" accept=".csv,.txt" class="hide">
+    <button class="s" data-file="con-file">Choose CSV file</button>
+    <button class="s" data-sample="con">Load sample data</button>
+  </div>
+  <div class="row">
+    <label>Item column<select id="con-i"></select></label>
+    <label>Answer column<select id="con-a"></select></label>
+  </div>
+  <button class="p" id="con-run">Measure consistency</button>
+  <div class="err" id="con-err" role="alert"></div>
+  <div id="con-out"></div>
+</section>
+
+<div class="card">
+  <h2>What this can't tell you</h2>
+  <ul class="lim">
+    <li>Kappa compares the judge with your human labels. If the labels are inconsistent or the rubric is vague, a low kappa may not be the judge's fault.</li>
+    <li>Very uneven labels (for example 95% "pass") can make kappa look low even when raw agreement is high.</li>
+    <li>Small samples give wide intervals. Read the interval, not just the single number.</li>
+    <li>The position test only covers order effects. It says nothing about length or style bias.</li>
+  </ul>
+</div>
+<footer>Same maths as the open-source <a href="https://pypi.org/project/judgemeter" target="_blank" rel="noopener">judgemeter</a> Python library (<a href="https://github.com/aman-singh01/judgemeter" target="_blank" rel="noopener">GitHub</a>). Built by Aman Singh Rajpoot.</footer>
+</main>
+<script>
+// judgemeter-web core: pure functions, no DOM. Mirrors the Python library.
+const JM = (() => {
+  function parseCSV(text) {
+    const rows = []; let row = [], cur = '', q = false;
+    text = text.replace(/^﻿/, '');
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(cur); cur = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cur); cur = '';
+        if (row.length > 1 || row[0] !== '') rows.push(row);
+        row = [];
+      } else cur += c;
+    }
+    row.push(cur);
+    if (row.length > 1 || row[0] !== '') rows.push(row);
+    if (!rows.length) return { header: [], rows: [] };
+    return { header: rows[0].map(s => s.trim()), rows: rows.slice(1) };
+  }
+
+  // mulberry32 PRNG for reproducible bootstrap
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function resolveLabels(a, b, labels) {
+    if (labels) return labels.slice();
+    const seen = new Set([...a, ...b]);
+    const arr = [...seen];
+    const allNum = arr.every(x => x !== '' && !isNaN(Number(x)));
+    return allNum ? arr.sort((x, y) => Number(x) - Number(y)) : arr.sort();
+  }
+
+  function confusion(a, b, labels) {
+    const idx = new Map(labels.map((l, i) => [l, i]));
+    const m = labels.map(() => labels.map(() => 0));
+    for (let i = 0; i < a.length; i++) m[idx.get(a[i])][idx.get(b[i])]++;
+    return m;
+  }
+
+  function kappaFromMatrix(m, n, weights) {
+    const k = m.length;
+    const row = m.map(r => r.reduce((s, x) => s + x, 0));
+    const col = m[0].map((_, j) => m.reduce((s, r) => s + r[j], 0));
+    const w = (i, j) => {
+      if (!weights) return i === j ? 0 : 1;
+      if (k === 1) return 0;
+      const d = Math.abs(i - j) / (k - 1);
+      return weights === 'linear' ? d : d * d;
+    };
+    let obs = 0, exp = 0;
+    for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) {
+      obs += w(i, j) * m[i][j];
+      exp += w(i, j) * row[i] * col[j];
+    }
+    obs /= n; exp = exp / n / n;
+    if (exp === 0) return NaN;
+    return 1 - obs / exp;
+  }
+
+  function interpretKappa(k) {
+    if (Number.isNaN(k)) return 'undefined';
+    if (k < 0) return 'poor';
+    if (k <= 0.20) return 'slight';
+    if (k <= 0.40) return 'fair';
+    if (k <= 0.60) return 'moderate';
+    if (k <= 0.80) return 'substantial';
+    return 'almost perfect';
+  }
+
+  function agreement(judge, human, opts = {}) {
+    const { labels, weights = null, bootstrap = 0, confidence = 0.95, seed = 0 } = opts;
+    if (judge.length !== human.length) throw new Error('Judge and human lists differ in length.');
+    if (!judge.length) throw new Error('No rows to compare.');
+    const L = resolveLabels(judge, human, labels);
+    const n = judge.length;
+    const m = confusion(judge, human, L);
+    const kappa = kappaFromMatrix(m, n, weights);
+    let agree = 0; const disagreements = [];
+    for (let i = 0; i < n; i++) judge[i] === human[i] ? agree++ : disagreements.push(i);
+    let ci = null;
+    if (bootstrap) {
+      const r = rng(seed); const idx = new Map(L.map((l, i) => [l, i]));
+      const ji = judge.map(x => idx.get(x)), hi = human.map(x => idx.get(x));
+      const s = [];
+      for (let b = 0; b < bootstrap; b++) {
+        const mm = L.map(() => L.map(() => 0));
+        for (let t = 0; t < n; t++) { const p = Math.floor(r() * n); mm[ji[p]][hi[p]]++; }
+        const v = kappaFromMatrix(mm, n, weights);
+        if (!Number.isNaN(v)) s.push(v);
+      }
+      if (s.length) {
+        s.sort((x, y) => x - y);
+        const al = (1 - confidence) / 2;
+        ci = [s[Math.floor(al * (s.length - 1))], s[Math.ceil((1 - al) * (s.length - 1))]];
+      }
+    }
+    return { n, labels: L, percentAgreement: agree / n, kappa, ci, weights,
+             interpretation: interpretKappa(kappa), confusion: m, disagreements };
+  }
+
+  function binomialTwoSided(k, n, p) {
+    if (n === 0) return 1;
+    // log-space pmf for stability
+    const lf = [0]; for (let i = 1; i <= n; i++) lf.push(lf[i - 1] + Math.log(i));
+    const pmf = [];
+    for (let i = 0; i <= n; i++) {
+      pmf.push(Math.exp(lf[n] - lf[i] - lf[n - i] + i * Math.log(p) + (n - i) * Math.log(1 - p)));
+    }
+    const obs = pmf[k];
+    let sum = 0; for (const x of pmf) if (x <= obs * (1 + 1e-9)) sum += x;
+    return Math.min(1, sum);
+  }
+
+  // rows: [{item, first, winner}] one row per ordering shown
+  function positionBias(rows) {
+    const by = new Map();
+    for (const r of rows) { if (!by.has(r.item)) by.set(r.item, []); by.get(r.item).push(r); }
+    const items = [];
+    for (const [id, rs] of by) {
+      const counts = new Map(); let firstWins = 0;
+      for (const r of rs) { counts.set(r.winner, (counts.get(r.winner) || 0) + 1); if (r.winner === r.first) firstWins++; }
+      const top = Math.max(...counts.values());
+      items.push({ id, orders: rs.length, consistency: top / rs.length, firstWins });
+    }
+    if (!items.length) throw new Error('No rows.');
+    const nItems = items.length;
+    const nComp = items.reduce((s, x) => s + x.orders, 0);
+    const wins = items.reduce((s, x) => s + x.firstWins, 0);
+    const sizes = new Set(items.map(x => x.orders));
+    const p = sizes.size === 1 ? binomialTwoSided(wins, nComp, 1 / [...sizes][0]) : NaN;
+    return {
+      nItems, nComp,
+      consistency: items.reduce((s, x) => s + x.consistency, 0) / nItems,
+      consistentShare: items.filter(x => x.consistency === 1).length / nItems,
+      firstRate: wins / nComp, expectedFirst: nItems / nComp, pValue: p,
+      inconsistentItems: items.filter(x => x.consistency < 1).map(x => x.id),
+    };
+  }
+
+  // rows: [{item, answer}] one row per run
+  function selfConsistency(rows) {
+    const by = new Map();
+    for (const r of rows) { if (!by.has(r.item)) by.set(r.item, []); by.get(r.item).push(r.answer); }
+    const items = [];
+    for (const [id, ans] of by) {
+      const c = new Map(); for (const a of ans) c.set(a, (c.get(a) || 0) + 1);
+      items.push({ id, agreement: Math.max(...c.values()) / ans.length, runs: ans.length });
+    }
+    if (!items.length) throw new Error('No rows.');
+    return {
+      nItems: items.length,
+      agreement: items.reduce((s, x) => s + x.agreement, 0) / items.length,
+      stableShare: items.filter(x => x.agreement === 1).length / items.length,
+      unstable: items.filter(x => x.agreement < 1).map(x => x.id),
+    };
+  }
+
+  return { rng, parseCSV, agreement, positionBias, selfConsistency, interpretKappa };
+})();
+if (typeof module !== 'undefined') module.exports = JM;
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const SAMPLES={"agr": "judge,human\npass,pass\npass,pass\nfail,fail\npass,pass\npass,pass\npass,pass\npass,pass\nfail,pass\npass,pass\npass,pass\npass,pass\nfail,pass\npass,pass\npass,fail\npass,pass\npass,pass\nfail,fail\npass,fail\nfail,pass\npass,pass\nfail,fail\npass,pass\nfail,fail\npass,pass\npass,pass\npass,pass\npass,pass\nfail,fail\npass,pass\npass,pass\npass,fail\npass,pass\npass,pass\npass,pass\npass,pass\npass,pass\npass,fail\npass,pass\nfail,pass\npass,pass\npass,pass\npass,pass\nfail,fail\nfail,fail\npass,pass\npass,pass\npass,pass\nfail,fail\nfail,fail\npass,pass\nfail,fail\npass,pass\npass,pass\nfail,fail\npass,pass\nfail,pass\npass,pass\nfail,fail\nfail,fail\npass,pass\nfail,fail\npass,pass\npass,fail\nfail,pass\npass,pass\npass,pass\nfail,fail\nfail,fail\npass,pass\nfail,fail\nfail,pass\nfail,fail\nfail,fail\npass,fail\nfail,fail\npass,pass\npass,pass\nfail,fail\npass,pass\nfail,pass", "pos": "item,first,winner\nq1,A,B\nq1,B,A\nq2,A,A\nq2,B,B\nq3,A,A\nq3,B,A\nq4,A,A\nq4,B,A\nq5,A,A\nq5,B,B\nq6,A,B\nq6,B,A\nq7,A,B\nq7,B,A\nq8,A,B\nq8,B,A\nq9,A,A\nq9,B,B\nq10,A,A\nq10,B,B\nq11,A,A\nq11,B,B\nq12,A,A\nq12,B,A\nq13,A,B\nq13,B,B\nq14,A,B\nq14,B,A\nq15,A,B\nq15,B,B\nq16,A,A\nq16,B,B\nq17,A,A\nq17,B,B\nq18,A,A\nq18,B,A\nq19,A,B\nq19,B,B\nq20,A,A\nq20,B,A\nq21,A,A\nq21,B,B\nq22,A,B\nq22,B,A\nq23,A,B\nq23,B,B\nq24,A,A\nq24,B,A\nq25,A,A\nq25,B,A\nq26,A,B\nq26,B,B\nq27,A,A\nq27,B,A\nq28,A,B\nq28,B,B\nq29,A,A\nq29,B,B\nq30,A,B\nq30,B,A\nq31,A,A\nq31,B,A\nq32,A,B\nq32,B,B\nq33,A,A\nq33,B,B\nq34,A,A\nq34,B,B\nq35,A,B\nq35,B,B\nq36,A,A\nq36,B,A\nq37,A,A\nq37,B,A\nq38,A,B\nq38,B,B\nq39,A,A\nq39,B,B\nq40,A,A\nq40,B,B", "con": "item,answer\nq1,fail\nq1,fail\nq1,fail\nq1,fail\nq1,pass\nq2,fail\nq2,fail\nq2,fail\nq2,fail\nq2,fail\nq3,fail\nq3,fail\nq3,fail\nq3,fail\nq3,fail\nq4,pass\nq4,pass\nq4,pass\nq4,pass\nq4,pass\nq5,fail\nq5,pass\nq5,pass\nq5,pass\nq5,pass\nq6,fail\nq6,fail\nq6,pass\nq6,fail\nq6,fail\nq7,pass\nq7,pass\nq7,pass\nq7,pass\nq7,fail\nq8,pass\nq8,pass\nq8,fail\nq8,fail\nq8,fail\nq9,fail\nq9,fail\nq9,fail\nq9,fail\nq9,fail\nq10,fail\nq10,pass\nq10,pass\nq10,pass\nq10,pass\nq11,fail\nq11,pass\nq11,fail\nq11,pass\nq11,pass\nq12,pass\nq12,pass\nq12,pass\nq12,pass\nq12,pass\nq13,fail\nq13,fail\nq13,fail\nq13,fail\nq13,fail\nq14,fail\nq14,fail\nq14,fail\nq14,fail\nq14,pass\nq15,fail\nq15,pass\nq15,pass\nq15,pass\nq15,pass\nq16,fail\nq16,fail\nq16,fail\nq16,fail\nq16,pass\nq17,fail\nq17,pass\nq17,fail\nq17,fail\nq17,fail\nq18,pass\nq18,pass\nq18,fail\nq18,pass\nq18,pass\nq19,pass\nq19,pass\nq19,pass\nq19,pass\nq19,pass\nq20,fail\nq20,pass\nq20,fail\nq20,pass\nq20,fail\nq21,pass\nq21,pass\nq21,pass\nq21,pass\nq21,pass\nq22,fail\nq22,pass\nq22,pass\nq22,pass\nq22,pass\nq23,pass\nq23,pass\nq23,fail\nq23,pass\nq23,pass\nq24,pass\nq24,pass\nq24,pass\nq24,pass\nq24,pass\nq25,fail\nq25,pass\nq25,pass\nq25,fail\nq25,fail\nq26,pass\nq26,pass\nq26,pass\nq26,pass\nq26,pass\nq27,pass\nq27,fail\nq27,fail\nq27,fail\nq27,fail\nq28,fail\nq28,fail\nq28,fail\nq28,fail\nq28,fail\nq29,fail\nq29,fail\nq29,fail\nq29,fail\nq29,fail\nq30,pass\nq30,fail\nq30,fail\nq30,pass\nq30,pass"};
+const pct=x=>(x*100).toFixed(1)+'%';
+const f3=x=>Number.isNaN(x)?'undefined':x.toFixed(3);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pv=p=>Number.isNaN(p)?'n/a (items have different numbers of candidates)':(p<0.001?'< 0.001':p.toFixed(3));
+let reports={};
+
+// tabs
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('[data-tab]').forEach(s=>s.classList.toggle('hide',s.id!==b.dataset.t));
+});
+
+const cfg={agr:[['agr-j',0],['agr-h',1]],pos:[['pos-i',0],['pos-f',1],['pos-w',2]],con:[['con-i',0],['con-a',1]]};
+function fillCols(key){
+  const {header}=JM.parseCSV($(key+'-in').value);
+  for(const [id,def] of cfg[key]){
+    const sel=$(id); const prev=sel.value;
+    sel.innerHTML=header.map(h=>`<option>${esc(h)}</option>`).join('');
+    if(header.includes(prev)) sel.value=prev; else if(header[def]) sel.selectedIndex=def;
+  }
+}
+for(const k of Object.keys(cfg)){
+  $(k+'-in').addEventListener('input',()=>fillCols(k));
+  $(k+'-file').addEventListener('change',e=>{
+    const f=e.target.files[0]; if(!f) return;
+    f.text().then(t=>{$(k+'-in').value=t;fillCols(k);});
+  });
+}
+document.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>$(b.dataset.file).click());
+document.querySelectorAll('[data-sample]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.sample; $(k+'-in').value=SAMPLES[k]; fillCols(k);
+});
+
+function col(parsed,name){
+  const i=parsed.header.indexOf(name);
+  if(i<0) throw new Error('Column "'+name+'" not found.');
+  return i;
+}
+function run(key,fn){
+  $(key+'-err').textContent='';
+  try{ $(key+'-out').innerHTML=fn(); }
+  catch(e){ $(key+'-out').innerHTML=''; $(key+'-err').textContent=e.message; }
+}
+function copyBtn(key){
+  return `<div class="row"><button class="s" onclick="copyReport('${key}',this)">Copy report as Markdown</button></div>`;
+}
+window.copyReport=(key,btn)=>{
+  const t=reports[key];
+  const done=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy report as Markdown',1500)};
+  const fallback=()=>{
+    const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');done();}catch(e){btn.textContent='Copy blocked';} ta.remove();
+  };
+  try{navigator.clipboard.writeText(t).then(done,fallback);}catch(e){fallback();}
+};
+
+$('agr-run').onclick=()=>run('agr',()=>{
+  const p=JM.parseCSV($('agr-in').value);
+  if(!p.rows.length) throw new Error('Paste a CSV with a header row and at least one data row.');
+  const ji=col(p,$('agr-j').value), hi=col(p,$('agr-h').value);
+  if(ji===hi) throw new Error('Pick two different columns for judge and human.');
+  const J=[],H=[]; let skipped=0;
+  for(const r of p.rows){
+    const a=(r[ji]||'').trim(), b=(r[hi]||'').trim();
+    if(!a||!b){skipped++;continue;} J.push(a);H.push(b);
+  }
+  if(!J.length) throw new Error('No rows with both a judge label and a human label.');
+  const w=$('agr-w').value||null;
+  const boot=Math.max(0,Math.min(5000,parseInt($('agr-b').value)||0));
+  const r=JM.agreement(J,H,{weights:w,bootstrap:boot});
+  const k=r.kappa;
+  let cls='ok',msg;
+  if(Number.isNaN(k)){cls='warn';msg='Kappa is undefined because both raters used a single label for every item.';}
+  else if(k<0.4){cls='bad';msg='The judge only weakly matches your human labels. Don\'t use its scores as a substitute for people yet.';}
+  else if(k<0.6){cls='warn';msg='Moderate agreement. Check this against how well your human annotators agree with each other before deciding.';}
+  else if(r.ci&&r.ci[0]<0.6){cls='warn';msg='The best estimate is good, but the interval is wide and its lower end is below 0.6. Collect more labelled items before trusting it, and run the position and consistency checks.';}
+  else {msg='The judge tracks your human labels well on this sample. Confirm it also passes the position and consistency checks.';}
+  const ci=r.ci?`95% CI ${f3(r.ci[0])} to ${f3(r.ci[1])}`:'no interval (bootstrap off)';
+  const head=r.labels;
+  const tbl=`<table><tr><th>Judge \\ Human</th>${head.map(l=>`<th class="n">${esc(l)}</th>`).join('')}</tr>`+
+    r.confusion.map((row,i)=>`<tr><th>${esc(head[i])}</th>${row.map(v=>`<td class="n">${v}</td>`).join('')}</tr>`).join('')+'</table>';
+  const dis=r.disagreements.slice(0,15).map(i=>`<tr><td class="n">${i+2}</td><td>${esc(J[i])}</td><td>${esc(H[i])}</td></tr>`).join('');
+  const tips=(k<0.6||Number.isNaN(k))?`<details open><summary>What to do with a low kappa</summary><ol>
+    <li>Open the disagreements below. Often the human labels or the rubric are the problem.</li>
+    <li>Compare with human-to-human agreement on a sample.</li>
+    <li>Compare raw agreement with kappa and check the label counts for a base-rate effect.</li>
+    <li>Run the position and self-consistency checks, since those drag agreement down on their own.</li>
+    <li>Tighten the rubric with worked examples, then re-measure on the same items.</li></ol></details>`:'';
+  reports.agr=`## Agreement with human labels\n\n| Metric | Value |\n| --- | --- |\n| Items | ${r.n} |\n| Percent agreement | ${pct(r.percentAgreement)} |\n| Cohen's kappa${w?' ('+w+' weights)':''} | ${f3(k)} (${ci}) |\n| Interpretation | ${r.interpretation} |\n`;
+  return `<div class="verdict ${cls}"><div class="big">κ ${f3(k)}</div>${esc(r.interpretation)} · ${ci}<br>${msg}</div>
+  <div class="grid"><div class="stat"><b>${r.n}</b><span>items compared${skipped?' ('+skipped+' skipped, empty)':''}</span></div>
+  <div class="stat"><b>${pct(r.percentAgreement)}</b><span>raw agreement</span></div>
+  <div class="stat"><b>${r.disagreements.length}</b><span>disagreements</span></div></div>${tbl}${tips}
+  ${dis?`<details><summary>First ${Math.min(15,r.disagreements.length)} disagreements (CSV row numbers)</summary><table><tr><th class="n">Row</th><th>Judge</th><th>Human</th></tr>${dis}</table></details>`:''}${copyBtn('agr')}`;
+});
+
+$('pos-run').onclick=()=>run('pos',()=>{
+  const p=JM.parseCSV($('pos-in').value);
+  if(!p.rows.length) throw new Error('Paste a CSV with a header row and at least one data row.');
+  const ii=col(p,$('pos-i').value), fi=col(p,$('pos-f').value), wi=col(p,$('pos-w').value);
+  if(new Set([ii,fi,wi]).size<3) throw new Error('Pick three different columns.');
+  const rows=p.rows.filter(r=>r[ii]&&r[fi]&&r[wi]).map(r=>({item:r[ii].trim(),first:r[fi].trim(),winner:r[wi].trim()}));
+  if(!rows.length) throw new Error('No complete rows.');
+  const r=JM.positionBias(rows);
+  const bias=r.firstRate-r.expectedFirst;
+  let cls='ok',msg='The judge picks the same winner regardless of order on most items.';
+  if(r.consistentShare<0.7||(!Number.isNaN(r.pValue)&&r.pValue<0.05&&bias>0.05)){cls='bad';msg='Order changes the verdict. Judge every item in both orders and keep only the verdicts that agree, or fix the prompt.';}
+  else if(r.consistentShare<0.9){cls='warn';msg='Some verdicts flip with order. Consider judging both orders.';}
+  reports.pos=`## Position bias\n\n| Metric | Value |\n| --- | --- |\n| Items | ${r.nItems} (${r.nComp} comparisons) |\n| Mean consistency across orderings | ${pct(r.consistency)} |\n| Items with the same winner in every ordering | ${pct(r.consistentShare)} |\n| First-position win rate | ${pct(r.firstRate)} (chance: ${pct(r.expectedFirst)}) |\n| p-value vs chance | ${pv(r.pValue)} |\n`;
+  return `<div class="verdict ${cls}"><div class="big">${pct(r.consistentShare)}</div>of items kept the same winner in every ordering<br>${msg}</div>
+  <div class="grid"><div class="stat"><b>${pct(r.consistency)}</b><span>mean consistency</span></div>
+  <div class="stat"><b>${pct(r.firstRate)}</b><span>first-position win rate (chance ${pct(r.expectedFirst)})</span></div>
+  <div class="stat"><b>${pv(r.pValue)}</b><span>exact binomial p-value</span></div>
+  <div class="stat"><b>${r.nItems}</b><span>items, ${r.nComp} comparisons</span></div></div>
+  ${r.inconsistentItems.length?`<details><summary>${r.inconsistentItems.length} items flipped</summary><p>${r.inconsistentItems.slice(0,60).map(esc).join(', ')}${r.inconsistentItems.length>60?', …':''}</p></details>`:''}${copyBtn('pos')}`;
+});
+
+$('con-run').onclick=()=>run('con',()=>{
+  const p=JM.parseCSV($('con-in').value);
+  if(!p.rows.length) throw new Error('Paste a CSV with a header row and at least one data row.');
+  const ii=col(p,$('con-i').value), ai=col(p,$('con-a').value);
+  if(ii===ai) throw new Error('Pick two different columns.');
+  const rows=p.rows.filter(r=>r[ii]&&r[ai]).map(r=>({item:r[ii].trim(),answer:r[ai].trim()}));
+  if(!rows.length) throw new Error('No complete rows.');
+  const r=JM.selfConsistency(rows);
+  let cls='ok',msg='The judge mostly repeats itself.';
+  if(r.stableShare<0.7){cls='bad';msg='The judge often changes its answer between runs. Lower the temperature, or average several runs.';}
+  else if(r.stableShare<0.9){cls='warn';msg='Some answers change between runs.';}
+  reports.con=`## Self-consistency\n\n| Metric | Value |\n| --- | --- |\n| Items | ${r.nItems} |\n| Mean agreement across repeated runs | ${pct(r.agreement)} |\n| Items with identical answers every run | ${pct(r.stableShare)} |\n`;
+  return `<div class="verdict ${cls}"><div class="big">${pct(r.stableShare)}</div>of items got identical answers every run<br>${msg}</div>
+  <div class="grid"><div class="stat"><b>${pct(r.agreement)}</b><span>mean agreement across runs</span></div>
+  <div class="stat"><b>${r.nItems}</b><span>items</span></div>
+  <div class="stat"><b>${r.unstable.length}</b><span>unstable items</span></div></div>
+  ${r.unstable.length?`<details><summary>Unstable items</summary><p>${r.unstable.slice(0,60).map(esc).join(', ')}${r.unstable.length>60?', …':''}</p></details>`:''}${copyBtn('con')}`;
+});
+</script>
+</body>
+</html>
