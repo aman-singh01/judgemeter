@@ -189,6 +189,8 @@ judgemeter deepeval test_run.json --metric "Correctness [GEval]" --human labels.
 
 [`examples/mt_bench`](examples/mt_bench) runs judgemeter on 3,355 expert votes from the MT-Bench human judgments dataset. GPT-4 agrees with experts about as well as experts agree with each other (kappa 0.48 vs 0.47, overlapping 95% intervals), but about one verdict in six flips when the two answers are swapped.
 
+![GPT-4 vs expert agreement and order-flip rate on MT-Bench](examples/mt_bench/mtbench_chart.png)
+
 ## What to do with a low kappa
 
 A low kappa tells you the judge's labels do not line up with your human labels. It does not say why. Work through these in order:
