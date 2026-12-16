@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Example: a second case study on LLMBar (GPT-4 and PaLM 2, 15 prompting setups): order flips, accuracy among consistent verdicts, and paired bootstrap differences between setups. Notes that kappa is 0 when every gold label is the same
+
 ## 0.3.0
 
 - GitHub Action (`aman-singh01/judgemeter`): runs the agreement check on a CSV, writes the report to the job summary and fails below `min-kappa`
