@@ -274,6 +274,8 @@ def _report(args, judge, human, note: str) -> int:
             lo, hi = result.kappa_ci
             line += f", {result.confidence:.0%} CI {lo:.3f} to {hi:.3f}"
         print(line)
+        for warning in result.warnings:
+            print(f"Note: {warning}")
 
     if args.min_kappa is not None and not result.kappa >= args.min_kappa:
         print(f"Kappa is below the required {args.min_kappa}.", file=sys.stderr)

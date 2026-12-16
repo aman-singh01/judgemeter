@@ -134,6 +134,7 @@ class AgreementResult:
     kappa_ci: Optional[Tuple[float, float]] = None
     confidence: Optional[float] = None
     disagreements: List[int] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
 
     @property
     def interpretation(self) -> str:
@@ -151,7 +152,32 @@ class AgreementResult:
             "interpretation": self.interpretation,
             "confusion": self.confusion,
             "disagreements": self.disagreements,
+            "warnings": self.warnings,
         }
+
+
+def _single_class_warnings(
+    judge_labels: Sequence[Label], human_labels: Sequence[Label], kappa: float
+) -> List[str]:
+    """Explain a kappa of 0 that comes from one rater never varying.
+
+    If either rater gives the same label on every item, chance agreement equals
+    observed agreement, so kappa is 0 however accurate the judge is. Kappa is
+    undefined (nan) when both raters use the same single label, which is
+    reported as such already, so no warning is added then.
+    """
+    if math.isnan(kappa):
+        return []
+    notes: List[str] = []
+    for who, labels in (("human", human_labels), ("judge", judge_labels)):
+        distinct = set(labels)
+        if len(distinct) == 1:
+            (only,) = distinct
+            notes.append(
+                f"Every {who} label is {only!r}, so kappa is 0 by construction however "
+                "accurate the judge is. Read percent agreement instead."
+            )
+    return notes
 
 
 def agreement(
@@ -212,6 +238,7 @@ def agreement(
         disagreements=[
             i for i, (x, y) in enumerate(zip(judge_labels, human_labels, strict=True)) if x != y
         ],
+        warnings=_single_class_warnings(judge_labels, human_labels, kappa),
     )
 
 

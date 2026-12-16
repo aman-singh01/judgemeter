@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `agreement()` now returns `warnings`: when every human label (or every judge label) is the same class, kappa is 0 by construction, and the result, the command-line text and the Markdown report say so and point to percent agreement. The browser app does not show this note yet
 - Example: a second case study on LLMBar (GPT-4 and PaLM 2, 15 prompting setups): order flips, accuracy among consistent verdicts, and paired bootstrap differences between setups. Notes that kappa is 0 when every gold label is the same
 
 ## 0.3.0
