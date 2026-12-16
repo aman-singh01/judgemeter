@@ -38,6 +38,33 @@ def _dataset(seed: int):
     return judge, human, position, consistency
 
 
+def _run_browser(judge, human):
+    payload = {"judge": judge, "human": human, "weights": None, "position": [], "consistency": []}
+    out = subprocess.run(
+        ["node", str(ROOT / "tests/parity/run_core.js"), str(ROOT / "docs/index.html")],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(out.stdout)
+
+
+@pytest.mark.parametrize(
+    "judge, human",
+    [
+        (["pass", "fail", "pass", "pass"], ["pass", "pass", "pass", "pass"]),  # human never varies
+        (["pass", "pass", "pass", "pass"], ["pass", "fail", "pass", "pass"]),  # judge never varies
+        (["pass", "pass", "pass"], ["pass", "pass", "pass"]),  # both: kappa undefined, no note
+        (["pass", "fail", "pass", "fail"], ["pass", "fail", "fail", "pass"]),  # nobody constant
+    ],
+)
+def test_browser_single_class_warnings_match_python(judge, human):
+    js = _run_browser(judge, human)
+    py = agreement(judge, human, bootstrap=0)
+    assert js["warnings"] == py.warnings
+
+
 @pytest.mark.parametrize("seed", [1, 2, 3])
 @pytest.mark.parametrize("weights", [None, "linear", "quadratic"])
 def test_browser_matches_python(tmp_path, seed, weights):

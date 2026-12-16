@@ -30,6 +30,7 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 .err{color:var(--bad);font-size:14px;margin-top:8px}
 .big{font-size:34px;font-weight:700;letter-spacing:-.02em}
 .verdict{border-left:4px solid var(--acc);padding:8px 14px;margin:12px 0;background:var(--bg);border-radius:0 8px 8px 0}
+.note{margin:6px 0 12px;padding:8px 14px;border-left:4px solid var(--warn);background:var(--bg);border-radius:0 8px 8px 0;font-size:.95em}
 .verdict.bad{border-color:var(--bad)}.verdict.warn{border-color:var(--warn)}.verdict.ok{border-color:var(--ok)}
 table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
 th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
@@ -217,6 +218,21 @@ const JM = (() => {
     return 'almost perfect';
   }
 
+  // Explain a kappa of 0 that comes from one rater never varying. If either rater
+  // gives the same label on every item, chance agreement equals observed agreement,
+  // so kappa is 0 however accurate the judge is. Matches the Python library.
+  function singleClassWarnings(judge, human, kappa) {
+    if (Number.isNaN(kappa)) return [];
+    const notes = [];
+    for (const [who, labels] of [['human', human], ['judge', judge]]) {
+      const distinct = new Set(labels);
+      if (distinct.size === 1) {
+        notes.push('Every ' + who + " label is '" + [...distinct][0] + "', so kappa is 0 by construction however accurate the judge is. Read percent agreement instead.");
+      }
+    }
+    return notes;
+  }
+
   function agreement(judge, human, opts = {}) {
     const { labels, weights = null, bootstrap = 0, confidence = 0.95, seed = 0 } = opts;
     if (judge.length !== human.length) throw new Error('Judge and human lists differ in length.');
@@ -245,7 +261,8 @@ const JM = (() => {
       }
     }
     return { n, labels: L, percentAgreement: agree / n, kappa, ci, weights,
-             interpretation: interpretKappa(kappa), confusion: m, disagreements };
+             interpretation: interpretKappa(kappa), confusion: m, disagreements,
+             warnings: singleClassWarnings(judge, human, kappa) };
   }
 
   function binomialTwoSided(k, n, p) {
@@ -424,19 +441,21 @@ $('agr-run').onclick=()=>run('agr',()=>{
   else if(k<0.6){cls='warn';msg='Moderate agreement. Check this against how well your human annotators agree with each other before deciding.';}
   else if(r.ci&&r.ci[0]<0.6){cls='warn';msg='The best estimate is good, but the interval is wide and its lower end is below 0.6. Collect more labelled items before trusting it, and run the position and consistency checks.';}
   else {msg='The judge tracks your human labels well on this sample. Confirm it also passes the position and consistency checks.';}
+  if(r.warnings.length){cls='warn';msg='Kappa says nothing about the judge on this data. See the note below.';}
+  const notes=r.warnings.map(w=>`<p class="note"><b>Note:</b> ${esc(w)}</p>`).join('');
   const ci=r.ci?`95% CI ${f3(r.ci[0])} to ${f3(r.ci[1])}`:'no interval (bootstrap off)';
   const head=r.labels;
   const tbl=`<table><tr><th>Judge \\ Human</th>${head.map(l=>`<th class="n">${esc(l)}</th>`).join('')}</tr>`+
     r.confusion.map((row,i)=>`<tr><th>${esc(head[i])}</th>${row.map(v=>`<td class="n">${v}</td>`).join('')}</tr>`).join('')+'</table>';
   const dis=r.disagreements.slice(0,15).map(i=>`<tr><td class="n">${i+2}</td><td>${esc(J[i])}</td><td>${esc(H[i])}</td></tr>`).join('');
-  const tips=(k<0.6||Number.isNaN(k))?`<details open><summary>What to do with a low kappa</summary><ol>
+  const tips=((k<0.6||Number.isNaN(k))&&!r.warnings.length)?`<details open><summary>What to do with a low kappa</summary><ol>
     <li>Open the disagreements below. Often the human labels or the rubric are the problem.</li>
     <li>Compare with human-to-human agreement on a sample.</li>
     <li>Compare raw agreement with kappa and check the label counts for a base-rate effect.</li>
     <li>Run the position and self-consistency checks, since those drag agreement down on their own.</li>
     <li>Tighten the rubric with worked examples, then re-measure on the same items.</li></ol></details>`:'';
-  reports.agr=`## Agreement with human labels\n\n| Metric | Value |\n| --- | --- |\n| Items | ${r.n} |\n| Percent agreement | ${pct(r.percentAgreement)} |\n| Cohen's kappa${w?' ('+w+' weights)':''} | ${f3(k)} (${ci}) |\n| Interpretation | ${r.interpretation} |\n`;
-  return `<div class="verdict ${cls}"><div class="big">κ ${f3(k)}</div>${esc(r.interpretation)} · ${ci}<br>${msg}</div>
+  reports.agr=`## Agreement with human labels\n\n| Metric | Value |\n| --- | --- |\n| Items | ${r.n} |\n| Percent agreement | ${pct(r.percentAgreement)} |\n| Cohen's kappa${w?' ('+w+' weights)':''} | ${f3(k)} (${ci}) |\n| Interpretation | ${r.interpretation} |\n${r.warnings.length?'\n'+r.warnings.map(x=>'> **Note:** '+x).join('\n')+'\n':''}`;
+  return `<div class="verdict ${cls}"><div class="big">κ ${f3(k)}</div>${esc(r.interpretation)} · ${ci}<br>${msg}</div>${notes}
   <div class="grid"><div class="stat"><b>${r.n}</b><span>items compared${skipped?' ('+skipped+' skipped for an empty cell, rows '+skippedRows.slice(0,8).join(', ')+(skipped>8?', …':'')+')':''}</span></div>
   <div class="stat"><b>${pct(r.percentAgreement)}</b><span>raw agreement</span></div>
   <div class="stat"><b>${r.disagreements.length}</b><span>disagreements</span></div></div>${tbl}${tips}
