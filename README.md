@@ -20,6 +20,15 @@ LLM-as-a-judge is everywhere in evaluation pipelines, but the judge itself is ra
 
 It has no dependencies and works with any judge you can wrap in a Python function.
 
+## What it found on real data
+
+![GPT-4 vs expert agreement and order-flip rate on MT-Bench](examples/mt_bench/mtbench_chart.png)
+
+- **MT-Bench, 3,355 expert votes:** GPT-4 agreed with experts about as well as experts agree with each other (kappa 0.48 vs 0.47, overlapping 95% intervals), but 15.8% of its verdicts flipped when the two answers were swapped.
+- **LLMBar, 419 comparisons with one objectively correct answer:** the flip rate was 7.2% for GPT-4 with a plain prompt and 28.4% for PaLM 2. How much a judge is moved by answer order depends on the judge, the prompt and the data, so measure it for your own setup.
+
+Write-ups: [MT-Bench](examples/mt_bench) and [LLMBar](examples/llmbar).
+
 ## Install
 
 ```bash
@@ -185,11 +194,10 @@ judgemeter promptfoo results.json --assertion llm-rubric --id-var id --human lab
 judgemeter deepeval test_run.json --metric "Correctness [GEval]" --human labels.csv --threshold 0.7
 ```
 
-## Case study: GPT-4 on MT-Bench
+## Case studies
 
-[`examples/mt_bench`](examples/mt_bench) runs judgemeter on 3,355 expert votes from the MT-Bench human judgments dataset. GPT-4 agrees with experts about as well as experts agree with each other (kappa 0.48 vs 0.47, overlapping 95% intervals), but about one verdict in six flips when the two answers are swapped.
-
-![GPT-4 vs expert agreement and order-flip rate on MT-Bench](examples/mt_bench/mtbench_chart.png)
+- [`examples/mt_bench`](examples/mt_bench) runs judgemeter on 3,355 expert votes from the MT-Bench human judgments dataset. GPT-4 agrees with experts about as well as experts agree with each other (kappa 0.48 vs 0.47, overlapping 95% intervals), but about one verdict in six flips when the two answers are swapped. The chart is at the top of this page.
+- [`examples/llmbar`](examples/llmbar) repeats the order check on LLMBar, where each comparison has one objectively correct answer. GPT-4 and PaLM 2 flipped on 7.2% and 28.4% of comparisons, so the rate is not a constant. It is not a repeat of the agreement result, because LLMBar has no human-against-human comparison.
 
 ## What to do with a low kappa
 
@@ -252,12 +260,12 @@ ruff check . && ruff format --check .
 ## Limitations
 
 - **Small samples give wide intervals.** With a few dozen items the bootstrap confidence interval is very wide, as in the 6-item quick start (`0.0 to 1.0`). Report the interval, not just the kappa.
-- **Kappa depends on label balance.** Heavily skewed labels can give a low kappa with high raw agreement. Read both numbers.
+- **Kappa depends on label balance.** Heavily skewed labels can give a low kappa with high raw agreement. Read both numbers. If every human label (or every judge label) is the same class, kappa is 0 by construction. The development version warns about this in the result; the PyPI release (0.3.0) does not yet.
 - **Human labels are the reference, not the truth.** judgemeter measures agreement with the labels you give it. If those labels are noisy, the result is noisy.
 - **Position bias covers answer order only.** It does not test other known judge biases such as preferring longer answers or preferring the judge model's own outputs.
 - **The position p-value needs equal candidate counts.** It is only reported when every item has the same number of candidates.
 - **Self-consistency depends on your settings.** At temperature 0 many models repeat themselves, so a high score there says little about the same judge at a higher temperature.
-- **The demo is simulated.** `examples/demo.py` shows what the report looks like; its numbers are not a measurement of any real model. The MT-Bench case study is the real-data example, and it is one dataset and one judge.
+- **The demo is simulated.** `examples/demo.py` shows what the report looks like; its numbers are not a measurement of any real model. The two case studies are the real-data examples: MT-Bench with one judge, and LLMBar with two judges under 15 prompts.
 - **You supply the judge wrapper.** judgemeter does not see your prompts or model settings, so a result applies only to the judge as you wrapped it.
 
 ## Roadmap
