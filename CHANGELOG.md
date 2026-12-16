@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The browser app now shows the same single-class kappa note as the command line and the Markdown report, and its copied report includes it. The note is checked against the Python library in the browser-parity tests.
+
 ## 0.3.1
 
 - `agreement()` now returns `warnings`: when every human label (or every judge label) is the same class, kappa is 0 by construction, and the result, the command-line text and the Markdown report say so and point to percent agreement. The browser app does not show this note yet
