@@ -77,6 +77,9 @@ class ReliabilityReport:
                 f"| Interpretation | {a.interpretation} |",
                 "",
             ]
+            lines += [f"> **Note:** {warning}" for warning in a.warnings]
+            if a.warnings:
+                lines.append("")
 
         if self.position:
             p = self.position

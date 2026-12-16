@@ -57,6 +57,60 @@ def test_single_shared_label_is_undefined():
     assert interpret_kappa(math.nan) == "undefined"
 
 
+def test_constant_human_labels_warn_that_kappa_is_zero():
+    judge = ["pass"] * 8 + ["fail"] * 2
+    result = agreement(judge, ["pass"] * 10)
+    assert result.kappa == 0.0
+    assert result.percent_agreement == pytest.approx(0.8)
+    assert len(result.warnings) == 1
+    assert "human" in result.warnings[0] and "by construction" in result.warnings[0]
+    assert result.to_dict()["warnings"] == result.warnings
+
+
+def test_constant_judge_labels_warn_that_kappa_is_zero():
+    result = agreement(["pass"] * 10, ["pass"] * 7 + ["fail"] * 3)
+    assert result.kappa == 0.0
+    assert len(result.warnings) == 1
+    assert "judge" in result.warnings[0]
+
+
+def test_no_warning_when_both_raters_vary_or_kappa_is_undefined():
+    assert agreement(["a", "b", "a", "b"], ["a", "b", "b", "b"]).warnings == []
+    undefined = agreement(["a", "a"], ["a", "a"])
+    assert math.isnan(undefined.kappa)
+    assert undefined.warnings == []
+
+
+def test_warning_reaches_the_markdown_report_and_the_command_line(tmp_path, capsys):
+    from judgemeter import ReliabilityReport
+    from judgemeter.cli import main
+
+    result = agreement(["pass"] * 8 + ["fail"] * 2, ["pass"] * 10)
+    assert "> **Note:** Every human label" in ReliabilityReport("j", agreement=result).to_markdown()
+
+    path = tmp_path / "labels.csv"
+    rows = ["id,judge_label,human_label"] + [
+        f"{i},{'pass' if i < 8 else 'fail'},pass" for i in range(10)
+    ]
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    assert (
+        main(
+            [
+                "agreement",
+                str(path),
+                "--judge",
+                "judge_label",
+                "--human",
+                "human_label",
+                "--bootstrap",
+                "0",
+            ]
+        )
+        == 0
+    )
+    assert "Note: Every human label" in capsys.readouterr().out
+
+
 def test_worse_than_chance_is_negative():
     assert cohen_kappa(["a", "b", "a", "b"], ["b", "a", "b", "a"]) == pytest.approx(-1.0)
 
