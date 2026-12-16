@@ -1,6 +1,6 @@
 """judgemeter: measure how far an LLM judge can be trusted."""
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 from judgemeter.adapters import (
     Alignment,
