@@ -260,7 +260,7 @@ ruff check . && ruff format --check .
 ## Limitations
 
 - **Small samples give wide intervals.** With a few dozen items the bootstrap confidence interval is very wide, as in the 6-item quick start (`0.0 to 1.0`). Report the interval, not just the kappa.
-- **Kappa depends on label balance.** Heavily skewed labels can give a low kappa with high raw agreement. Read both numbers. If every human label (or every judge label) is the same class, kappa is 0 by construction. The development version warns about this in the result; the PyPI release (0.3.0) does not yet.
+- **Kappa depends on label balance.** Heavily skewed labels can give a low kappa with high raw agreement. Read both numbers. If every human label (or every judge label) is the same class, kappa is 0 by construction. Since 0.3.1 the result carries a warning saying so.
 - **Human labels are the reference, not the truth.** judgemeter measures agreement with the labels you give it. If those labels are noisy, the result is noisy.
 - **Position bias covers answer order only.** It does not test other known judge biases such as preferring longer answers or preferring the judge model's own outputs.
 - **The position p-value needs equal candidate counts.** It is only reported when every item has the same number of candidates.
