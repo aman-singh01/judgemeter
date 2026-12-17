@@ -2,6 +2,8 @@
 
 **TL;DR:** GPT-4 agrees with experts about as well as experts agree with each other (kappa 0.48 vs 0.47), but in 15.8% of comparisons (380 of 2,400) it picks a different winner when the two answers are swapped.
 
+Follow-up: [where those flips happen](where_gpt4_flips.md) (by model pair, question category and expert disagreement).
+
 ![GPT-4 vs expert agreement and order-flip rate on MT-Bench](mtbench_chart.png)
 
 Is GPT-4 a trustworthy judge of chatbot answers? This example checks it with judgemeter against 3,355 expert votes from the MT-Bench human judgments dataset ([Zheng et al., 2023](https://arxiv.org/abs/2306.05685)). The dataset pairs those expert votes with 2,400 GPT-4 verdicts on the same comparisons: answers from six models (GPT-4, GPT-3.5, Claude v1, Vicuna-13B, Alpaca-13B, LLaMA-13B) to 80 two-turn questions.

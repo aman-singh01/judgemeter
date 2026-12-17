@@ -27,7 +27,7 @@ It has no dependencies and works with any judge you can wrap in a Python functio
 - **MT-Bench, 3,355 expert votes:** GPT-4 agreed with experts about as well as experts agree with each other (kappa 0.48 vs 0.47, overlapping 95% intervals), but 15.8% of its verdicts flipped when the two answers were swapped.
 - **LLMBar, 419 comparisons with one objectively correct answer:** the flip rate was 7.2% for GPT-4 with a plain prompt and 28.4% for PaLM 2. How much a judge is moved by answer order depends on the judge, the prompt and the data, so measure it for your own setup.
 
-Write-ups: [MT-Bench](examples/mt_bench) and [LLMBar](examples/llmbar).
+Write-ups: [MT-Bench](examples/mt_bench), [where GPT-4's order flips happen](examples/mt_bench/where_gpt4_flips.md) and [LLMBar](examples/llmbar).
 
 ## Install
 
