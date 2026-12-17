@@ -90,3 +90,30 @@ def test_binomial_matches_known_values():
 def test_empty_dataset_rejected():
     with pytest.raises(ValueError):
         position_bias(quality_judge, [])
+
+
+def test_binomial_p_value_stays_finite_for_large_samples():
+    for n in (1100, 5000, 20000):
+        p = _binomial_two_sided(n // 2 + n // 20, n, 0.5)
+        assert 0.0 <= p <= 1.0
+    assert _binomial_two_sided(5000, 10000, 0.5) == pytest.approx(1.0, rel=1e-9)
+
+
+def test_binomial_p_value_matches_scipy():
+    scipy_stats = pytest.importorskip("scipy.stats")
+    cases = [
+        (10, 3, 0.5),
+        (200, 117, 0.5),
+        (1000, 560, 0.5),
+        (3000, 1050, 1 / 3),
+        (4800, 2600, 0.5),
+    ]
+    for n, k, p in cases:
+        assert _binomial_two_sided(k, n, p) == pytest.approx(
+            scipy_stats.binomtest(k, n, p).pvalue, rel=1e-6
+        )
+
+
+def test_binomial_p_value_with_certain_chance_level():
+    assert _binomial_two_sided(3, 3, 1.0) == 1.0
+    assert _binomial_two_sided(2, 3, 1.0) == 0.0

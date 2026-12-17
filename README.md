@@ -35,6 +35,8 @@ Write-ups: [MT-Bench](examples/mt_bench) and [LLMBar](examples/llmbar).
 pip install judgemeter
 ```
 
+If the `judgemeter` command is not found (common on Windows, where the scripts folder is not on `PATH`), run it as `python -m judgemeter` instead.
+
 ## Quick start
 
 ### Agreement with human labels

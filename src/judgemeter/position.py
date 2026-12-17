@@ -81,12 +81,24 @@ def position_consistency(judge: ChoiceJudge, candidates: Sequence[T]) -> Positio
 
 
 def _binomial_two_sided(k: int, n: int, p: float) -> float:
-    """Exact two-sided binomial test p-value (sum of outcomes no likelier than k)."""
+    """Exact two-sided binomial test p-value (sum of outcomes no likelier than k).
+
+    Probabilities are computed in log space, so it stays finite for any ``n``
+    (the plain ``comb(n, i) * p**i`` form overflows a float past about 1,000).
+    """
     if n == 0:
         return 1.0
-    pmf = [math.comb(n, i) * p**i * (1 - p) ** (n - i) for i in range(n + 1)]
-    observed = pmf[k]
-    return min(1.0, sum(x for x in pmf if x <= observed * (1 + 1e-9)))
+    if p <= 0 or p >= 1:
+        # Chance is 0 or 1 (e.g. one candidate): the only possible outcome is certain.
+        return 1.0 if k == (0 if p <= 0 else n) else 0.0
+    log_p, log_q = math.log(p), math.log1p(-p)
+    log_n_fact = math.lgamma(n + 1)
+    log_pmf = [
+        log_n_fact - math.lgamma(i + 1) - math.lgamma(n - i + 1) + i * log_p + (n - i) * log_q
+        for i in range(n + 1)
+    ]
+    observed = log_pmf[k]
+    return min(1.0, sum(math.exp(x) for x in log_pmf if x <= observed + 1e-9))
 
 
 @dataclass
