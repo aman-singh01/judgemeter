@@ -132,7 +132,7 @@ def load_promptfoo(
     if isinstance(source, Mapping):
         data = source
     else:
-        with open(source, encoding="utf-8") as f:
+        with open(source, encoding="utf-8-sig") as f:
             data = json.load(f)
 
     records: List[JudgeRecord] = []
@@ -183,7 +183,7 @@ def load_promptfoo(
 
 def _deepeval_cases(source: Any) -> List[Any]:
     if isinstance(source, (str, os.PathLike)):
-        with open(source, encoding="utf-8") as f:
+        with open(source, encoding="utf-8-sig") as f:
             source = json.load(f)
     cases = _get(source, "test_results", "testCases", "test_cases")
     if cases is None and isinstance(source, list):

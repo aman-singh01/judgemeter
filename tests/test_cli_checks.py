@@ -60,3 +60,41 @@ def test_single_run_rejected(tmp_path):
 def test_missing_column(files):
     with pytest.raises(SystemExit, match="not found"):
         main(["position", files[0], "--winner-col", "nope"])
+
+
+def test_csv_saved_by_excel_with_a_byte_order_mark_is_read(tmp_path, capsys):
+    path = tmp_path / "labels.csv"
+    path.write_bytes(b"\xef\xbb\xbfjudge,human\npass,pass\nfail,pass\npass,pass\n")
+    assert main(["agreement", str(path), "--judge", "judge", "--human", "human"]) == 0
+    assert "Percent agreement: 66.7%" in capsys.readouterr().out
+
+
+def test_json_saved_with_a_byte_order_mark_is_read(tmp_path, capsys):
+    run = tmp_path / "run.json"
+    run.write_bytes(b"\xef\xbb\xbf" + b'{"testCases": []}')
+    with pytest.raises(SystemExit) as exc:
+        main(["deepeval", str(run), "--metric", "Faithfulness", "--human", str(run)])
+    assert "Expecting value" not in str(exc.value)  # parsed as JSON, failed later
+
+
+def test_empty_csv_says_so(tmp_path):
+    path = tmp_path / "empty.csv"
+    path.write_text("")
+    with pytest.raises(SystemExit) as exc:
+        main(["agreement", str(path), "--judge", "a", "--human", "b"])
+    assert "empty or has no header row" in str(exc.value)
+
+
+def test_item_with_one_candidate_is_rejected(tmp_path):
+    path = tmp_path / "pos.csv"
+    path.write_text("item,first,winner\nq1,A,A\n")
+    with pytest.raises(SystemExit) as exc:
+        main(["position", str(path)])
+    assert "only one candidate" in str(exc.value)
+
+
+def test_mixed_candidate_counts_print_p_as_not_available(tmp_path, capsys):
+    path = tmp_path / "pos.csv"
+    path.write_text("item,first,winner\na,x,x\na,y,x\nb,p,p\nb,q,p\nb,r,r\nb,p,p\nb,q,q\nb,r,q\n")
+    assert main(["position", str(path)]) == 0
+    assert "p = n/a" in capsys.readouterr().out

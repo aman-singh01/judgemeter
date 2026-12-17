@@ -267,6 +267,7 @@ const JM = (() => {
 
   function binomialTwoSided(k, n, p) {
     if (n === 0) return 1;
+    if (p <= 0 || p >= 1) return k === (p <= 0 ? 0 : n) ? 1 : 0;
     // log-space pmf for stability
     const lf = [0]; for (let i = 1; i <= n; i++) lf.push(lf[i - 1] + Math.log(i));
     const pmf = [];

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.2
+
+- Fix: `position_bias(...).p_value`, and so `to_dict()`, the report and the `position` command, raised `OverflowError` once a run had more than about 1,000 comparisons. The exact binomial test is now computed in log space and is checked against SciPy
+- Fix: CSV and JSON files saved with a byte-order mark, as Excel's "CSV UTF-8" and PowerShell do, failed with "Column(s) not found"; they are now read
+- `judgemeter position` rejects an item that names only one candidate instead of reporting it as 100% consistent, prints `p = n/a` rather than `p = nan` when items have different numbers of candidates, and an empty CSV now says it is empty
+- `python -m judgemeter` works as well as the `judgemeter` command
 - The browser app now shows the same single-class kappa note as the command line and the Markdown report, and its copied report includes it. The note is checked against the Python library in the browser-parity tests.
 
 ## 0.3.1

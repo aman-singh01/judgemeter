@@ -22,16 +22,21 @@ from judgemeter.position import PositionBiasResult, PositionResult
 from judgemeter.report import ReliabilityReport
 
 
+def _missing_columns_error(path: str, fields: Sequence[str], missing: Sequence[str]) -> SystemExit:
+    if not fields:
+        return SystemExit(f"{path} is empty or has no header row.")
+    return SystemExit(
+        f"Column(s) not found in {path}: {', '.join(missing)}. Available: {', '.join(fields)}"
+    )
+
+
 def _read_columns(path: str, judge_col: str, human_col: str):
-    with open(path, newline="", encoding="utf-8") as f:
+    with open(path, newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
         fields = reader.fieldnames or []
         missing = [c for c in (judge_col, human_col) if c not in fields]
         if missing:
-            raise SystemExit(
-                f"Column(s) not found in {path}: {', '.join(missing)}. "
-                f"Available: {', '.join(fields)}"
-            )
+            raise _missing_columns_error(path, fields, missing)
         judge: List[str] = []
         human: List[str] = []
         skipped = 0
@@ -46,15 +51,12 @@ def _read_columns(path: str, judge_col: str, human_col: str):
 
 
 def _read_human(path: str, id_col: str, label_col: str):
-    with open(path, newline="", encoding="utf-8") as f:
+    with open(path, newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
         fields = reader.fieldnames or []
         missing = [c for c in (id_col, label_col) if c not in fields]
         if missing:
-            raise SystemExit(
-                f"Column(s) not found in {path}: {', '.join(missing)}. "
-                f"Available: {', '.join(fields)}"
-            )
+            raise _missing_columns_error(path, fields, missing)
         labels = {}
         for row in reader:
             key = (row.get(id_col) or "").strip()
@@ -66,15 +68,12 @@ def _read_human(path: str, id_col: str, label_col: str):
 
 def _read_rows(path: str, columns: Sequence[str]):
     """Rows of ``path`` as tuples of the named columns; blank cells name the row."""
-    with open(path, newline="", encoding="utf-8") as f:
+    with open(path, newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
         fields = reader.fieldnames or []
         missing = [c for c in columns if c not in fields]
         if missing:
-            raise SystemExit(
-                f"Column(s) not found in {path}: {', '.join(missing)}. "
-                f"Available: {', '.join(fields)}"
-            )
+            raise _missing_columns_error(path, fields, missing)
         rows = []
         for number, row in enumerate(reader, start=2):
             values = tuple((row.get(c) or "").strip() for c in columns)
@@ -93,9 +92,14 @@ def _position_from_csv(path: str, item_col: str, first_col: str, winner_col: str
     for item, first, winner in _read_rows(path, [item_col, first_col, winner_col]):
         by_item.setdefault(item, []).append((first, winner))
     results = []
-    for rows in by_item.values():
+    for item, rows in by_item.items():
         candidates = list(dict.fromkeys(c for pair in rows for c in pair))
         n = len(candidates)
+        if n < 2:
+            raise SystemExit(
+                f"Item {item!r} names only one candidate; each item needs at least 2 candidates "
+                "shown in different orders."
+            )
         orders, winners = [], []
         for first, winner in rows:
             start = candidates.index(first)
@@ -293,11 +297,12 @@ def _checks(args, position, consistency) -> int:
         return 0
     if position:
         p = position
+        pval = "n/a" if p.p_value != p.p_value else f"{p.p_value:.3g}"
         print(f"Items:                  {p.n_items} ({p.n_comparisons} comparisons)")
         print(f"Order-consistent:       {p.consistent_share:.1%} of items")
         print(
             f"First-position win rate: {p.first_position_win_rate:.1%} "
-            f"(chance: {p.expected_first_position_rate:.1%}, p = {p.p_value:.3g})"
+            f"(chance: {p.expected_first_position_rate:.1%}, p = {pval})"
         )
     if consistency:
         c = consistency
